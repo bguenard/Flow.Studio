@@ -208,3 +208,26 @@ test('loop protection prevents automatic replay beyond the transition budget', (
   assert.equal(automaticSimulationRoute(s), null);
   assert.throws(() => resumeSimulation(s, 'entry'), /reprise/);
 });
+
+test('the events of a step are offered in reading order, whatever the order of the columns', () => {
+  const end = (branch) => ({
+    from: 'rule',
+    branch,
+    type: 'disconnect',
+    terminal: true,
+    resolved: true,
+  });
+  const flow = {
+    id: 'rule',
+    nodes: [{ id: 'rule', type: 'decision', key: 'rule', row: { DESCRIPTION: 'Rappel demandé' } }],
+    // Dans la table, la colonne du « sinon » précède celle de la condition remplie.
+    edges: [end('DEFAULT'), end('FALSE'), end('OPTION2'), end('TRUE'), end('OPTION1')],
+  };
+  const session = startSimulation(flow);
+  assert.deepEqual(
+    simulationStep(session).routes.map((route) => route.edge.branch),
+    ['TRUE', 'FALSE', 'OPTION1', 'OPTION2', 'DEFAULT'],
+  );
+  const html = simulatorView(session);
+  assert.ok(html.indexOf('Si la condition est remplie') < html.indexOf('>Sinon<'));
+});

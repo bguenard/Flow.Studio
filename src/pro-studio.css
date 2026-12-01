@@ -328,8 +328,13 @@
   background: #ffffff12;
   border: 1px solid #ffffff25;
 }
-.phone-listen:hover {
-  background: #ffffff25;
+/* Sur le téléphone sombre, le survol éclaircit le bouton sans le passer en clair : le texte reste blanc.
+   Plus précis que `.btn:hover:not(:disabled)`, qui pose un fond clair. */
+.btn.phone-listen:is(:hover, :focus-visible):not(:disabled) {
+  color: #fff;
+  background: #ffffff26;
+  border-color: #ffffff59;
+  box-shadow: none;
 }
 .simulation-phone > small {
   display: block;

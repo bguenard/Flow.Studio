@@ -1,5 +1,5 @@
 /** Guided rehearsal over actual V5 routes. No Genesys or Data Action execution. */
-import { flowRoutes, businessFields, nodeTitle } from './business.js';
+import { flowRoutes, businessFields, nodeTitle, branchRank } from './business.js';
 const typeOf = (route) =>
   String(route?.edge.type || '')
     .toLowerCase()
@@ -42,7 +42,15 @@ export function simulationStep(session) {
   const node = session.flow.nodes.find((n) => n.id === session.nodeId),
     all = flowRoutes(session.flow);
   const waiting = session.waiting?.nodeId === node?.id;
-  let routes = all.filter((r) => r.fromId === node?.id && r.relationship !== 'context');
+  // Ordre de lecture, pas celui des colonnes : la condition remplie avant son « sinon ».
+  let routes = all
+    .filter((r) => r.fromId === node?.id && r.relationship !== 'context')
+    .map((route, order) => ({ route, order }))
+    .sort(
+      (a, b) =>
+        branchRank(a.route.edge.branch) - branchRank(b.route.edge.branch) || a.order - b.order,
+    )
+    .map(({ route }) => route);
   if (waiting)
     routes = [
       synthetic('sim:answered', 'Un conseiller répond', 'Conversation avec un conseiller'),
