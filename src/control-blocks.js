@@ -15,6 +15,7 @@ import {
   controlLabel,
   controlNames,
   isContextControl,
+  isHiddenControl,
   isRecordingControl,
 } from './route-controls.js';
 
@@ -59,7 +60,8 @@ const consentOutcome = (route) =>
 /**
  * @param routes routes de `flowRoutes`, avec les liens d'enregistrement.
  * @param instances vrai : une carte par suite concernée (le diagramme) ; faux : un seul bloc de chaque sorte (le fil de l'appel).
- * @returns `routes` réécrites ; `copies` : carte supplémentaire → bloc réel ; `blocks` : blocs sans
+ * @returns `routes` réécrites (celles qui prolongent une suite à travers ses blocs portent son
+ * identifiant dans `hostId`) ; `copies` : carte supplémentaire → bloc réel ; `blocks` : blocs sans
  * ligne propre (données de contexte, traitements propres à l'organisation) ; `merged` : bloc d'enregistrement → son menu de consentement,
  * lu dans le même bloc ; `hidden` : menus qui n'ont alors plus de carte à eux.
  */
@@ -80,6 +82,7 @@ export function inlineControlBlocks(flow, routes, { instances = true } = {}) {
   for (const route of routes.filter(isHost)) {
     const chain = [];
     for (const name of controlsOf(route, nodes.get(route.fromId))) {
+      if (isHiddenControl(name)) continue;
       // Les données de contexte sont celles du parcours : initialisées à son entrée.
       if (isContextControl(name) && route.fromId === flow.id) {
         if (chain.some((block) => block.kind === 'context')) continue;
@@ -171,6 +174,7 @@ export function inlineControlBlocks(flow, routes, { instances = true } = {}) {
                 ...choice,
                 ...toward(next, route),
                 id: `${choice.id}@${block.id}:${route.id}`,
+                hostId: route.id,
                 fromId: block.id,
                 fromTitle: block.title,
                 outcome: choice.toTitle,
@@ -187,6 +191,7 @@ export function inlineControlBlocks(flow, routes, { instances = true } = {}) {
         ...route,
         ...toward(next, route),
         id: `${route.id}:bloc:${index}`,
+        hostId: route.id,
         fromId: block.id,
         fromTitle: block.title,
         label: 'Puis',

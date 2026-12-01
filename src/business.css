@@ -294,28 +294,6 @@ hr {
   width: calc(100% + 20px);
   font-size: 12px;
 }
-.sidebar-context {
-  padding: 0 3px 15px;
-  color: #e5e5e5;
-  font-size: 13px;
-  font-weight: 600;
-}
-.sidebar-context > div {
-  padding-left: 17px;
-  margin-top: 4px;
-  color: #8f8f8f;
-  font-size: 11px;
-  font-weight: 400;
-}
-.status-dot {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-right: 6px;
-  border-radius: 50%;
-  background: var(--orange);
-  vertical-align: 2px;
-}
 .main-shell {
   min-width: 0;
 }
@@ -2319,8 +2297,7 @@ svg.graph-lines {
     font-size: 11px;
   }
   .nav-label,
-  .studio-name,
-  .sidebar-context {
+  .studio-name {
     display: none;
   }
   .sidebar-bottom {

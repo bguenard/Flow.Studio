@@ -283,7 +283,7 @@ export function flowWizardView({
       ][step]();
   return (
     head(
-      coreModel ? 'CRÉATION D’UN CORE MODEL · ' + coreModel.version : 'CRÉATION GUIDÉE · WOLF V5',
+      coreModel ? 'CRÉATION D’UN CORE MODEL · ' + coreModel.version : 'CRÉATION GUIDÉE',
       coreModel ? coreModel.name : 'Créer un parcours',
       coreModel
         ? 'Construisez le parcours de référence. Le Core Model sera partagé dans Genesys à la publication.'

@@ -20,7 +20,9 @@ const operatorWords = new Map([
   ['<=', 'est inférieur ou égal à'],
 ]);
 const rawExpression = (value) => /[|]|==|!=|<=|>=|\$?var:|^W_[A-Z_]+(?:_v\d+)?$/i.test(text(value));
-const roleTitle = (node) => node?.label || nodeTitle({ type: node?.type });
+/** La nature d'une étape en clair : « Règle métier », « Équipe de traitement »… */
+export const nodeRoleTitle = (node) => node?.label || nodeTitle({ type: node?.type });
+const roleTitle = nodeRoleTitle;
 const groupOrder = [
   'name',
   'condition',

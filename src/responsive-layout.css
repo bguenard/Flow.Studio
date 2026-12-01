@@ -79,7 +79,6 @@
   .publication-bar,
   .publication-destination,
   .publication-history article,
-  .simulator-hero,
   .designer-footer,
   .wizard-footer
 ) {
@@ -89,7 +88,6 @@
     .publication-bar,
     .publication-destination,
     .publication-history article,
-    .simulator-hero,
     .designer-footer,
     .wizard-footer
   )
@@ -156,9 +154,18 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .simulation-phone {
+    grid-row: auto;
     position: static;
     width: 100%;
-    max-width: none;
+    max-width: 420px;
+    justify-self: center;
+  }
+  /* Une seule colonne : la carte du parcours passe avant le téléphone. */
+  .simulation-presentation-bar {
+    order: -2;
+  }
+  .simulation-scene {
+    order: -1;
   }
   .wizard-choice-edit-fields {
     grid-template-columns: minmax(65px, 90px) minmax(0, 1fr);
@@ -194,9 +201,18 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .simulation-phone {
+    grid-row: auto;
     position: static;
     width: 100%;
-    max-width: none;
+    max-width: 420px;
+    justify-self: center;
+  }
+  /* Une seule colonne : la carte du parcours passe avant le téléphone. */
+  .simulation-presentation-bar {
+    order: -2;
+  }
+  .simulation-scene {
+    order: -1;
   }
 }
 @media (max-width: 700px) {
@@ -356,7 +372,7 @@
     height: 15px;
   }
 }
-/* Une clé technique tronquée ne se distingue plus de sa voisine : trois lignes en vue Administration. */
+/* Un nom tronqué ne se distingue plus de son voisin (« SC2 Annonce… ») : trois lignes en vue Administration. */
 .is-studio .audience-admin .journey-step-copy > strong {
   -webkit-line-clamp: 3;
   max-height: none;

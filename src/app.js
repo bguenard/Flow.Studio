@@ -116,6 +116,7 @@ import {
   businessSteps,
   taskFields,
   businessTasks,
+  quickEditGroups,
 } from './business-workspace.js';
 import {
   businessInspectorModel,
@@ -351,7 +352,7 @@ function resetCallComparison(overrides = {}) {
 }
 function centerComparisonMaps() {
   for (const viewport of $$('.comparison-lane .simulation-map-viewport')) {
-    const node = viewport.querySelector('.simulation-map-node.current');
+    const node = viewport.querySelector('.diagram-card.current');
     if (node) {
       viewport.scrollLeft = Math.max(
         0,
@@ -453,7 +454,7 @@ function scheduleSimulation() {
 }
 function centerSimulationMap() {
   const viewport = $('.simulation-map-viewport'),
-    node = $('.simulation-map-node.current');
+    node = $('.simulation-map-viewport .diagram-card.current');
   if (!viewport || !node) return;
   const key = simulationKey(ui.simulation);
   if (viewport.dataset.centered === key) return;
@@ -989,14 +990,14 @@ function shell(body) {
     )
     .join(
       '',
-    )}</nav><div class="sidebar-bottom"><div class="sidebar-context"><span class="status-dot"></span> Voix &amp; Messaging<div>Tables WOLF</div></div><button class="nav-item ${ui.view === 'settings' ? 'active' : ''}" data-action="nav" data-view="settings" aria-label="Connexion" title="Connexion">${icon('link')}<span>Connexion</span></button><button class="nav-item ${ui.view === 'diagnostic' ? 'active' : ''}" data-action="nav" data-view="diagnostic" aria-label="Diagnostic technique" title="Diagnostic technique">${icon('code')}<span>Diagnostic technique</span></button><button class="nav-item sidebar-toggle" data-action="toggle-sidebar" aria-expanded="${!collapsed}" aria-label="${collapsed ? 'Déployer le menu' : 'Réduire le menu'}" title="${collapsed ? 'Déployer le menu' : 'Réduire le menu'}">${icon('chevron')}<span>Réduire le menu</span></button></div></aside><div class="main-shell"><header class="topbar"><div class="breadcrumb">WOLF Core Studio ${icon('chevron')}<strong>${viewNames[ui.view]}</strong></div><div class="top-actions">${sourceStatus}<span class="avatar" title="${esc(ui.identity?.userName || 'Orange Business')}">${esc(
+    )}</nav><div class="sidebar-bottom"><button class="nav-item ${ui.view === 'settings' ? 'active' : ''}" data-action="nav" data-view="settings" aria-label="Connexion" title="Connexion">${icon('link')}<span>Connexion</span></button><button class="nav-item ${ui.view === 'diagnostic' ? 'active' : ''}" data-action="nav" data-view="diagnostic" aria-label="Diagnostic technique" title="Diagnostic technique">${icon('code')}<span>Diagnostic technique</span></button><button class="nav-item sidebar-toggle" data-action="toggle-sidebar" aria-expanded="${!collapsed}" aria-label="${collapsed ? 'Déployer le menu' : 'Réduire le menu'}" title="${collapsed ? 'Déployer le menu' : 'Réduire le menu'}">${icon('chevron')}<span>Réduire le menu</span></button></div></aside><div class="main-shell"><header class="topbar"><div class="breadcrumb">WOLF Core Studio ${icon('chevron')}<strong>${viewNames[ui.view]}</strong></div><div class="top-actions">${sourceStatus}<span class="avatar" title="${esc(ui.identity?.userName || 'Orange Business')}">${esc(
     ui.identity?.userName
       ?.split(/\s+/)
       .map((part) => part[0])
       .slice(0, 2)
       .join('')
       .toUpperCase() || 'OB',
-  )}</span></div></header><main class="content">${ui.error ? `<div class="error-box" role="alert">${esc(ui.error)}</div>` : ''}${ui.identityError ? notice('Parcours accessibles. La publication et la reprise automatique des brouillons restent indisponibles tant que le compte et l’organisation ne sont pas vérifiés. Exportez vos modifications avant de fermer cette page. <details><summary>Détail de la vérification</summary>' + esc(ui.identityError) + '</details>', 'warning') : ''}${ui.storageError ? notice(esc(ui.storageError), 'warning') : ''}${ui.recovery && ui.view === 'catalogue' ? `<div class="workspace-recovery"><div><strong>Brouillons retrouvés</strong><p>Des modifications enregistrées dans ce navigateur peuvent être reprises.</p></div>${btn('Reprendre', 'workspace-restore', 'primary small')}${btn('Ignorer', 'workspace-dismiss', 'quiet small')}</div>` : ''}${sourceLoadingNotice()}${body}<div class="bottom-note">${ui.inventory ? 'Périmètre : WOLF Voix V5 et Messaging V1' : 'Connexion Genesys'}${draftChanges().length ? ' · Modifications en brouillon' : ''}</div></main></div></div>`;
+  )}</span></div></header><main class="content">${ui.error ? `<div class="error-box" role="alert">${esc(ui.error)}</div>` : ''}${ui.identityError ? notice('Parcours accessibles. La publication et la reprise automatique des brouillons restent indisponibles tant que le compte et l’organisation ne sont pas vérifiés. Exportez vos modifications avant de fermer cette page. <details><summary>Détail de la vérification</summary>' + esc(ui.identityError) + '</details>', 'warning') : ''}${ui.storageError ? notice(esc(ui.storageError), 'warning') : ''}${ui.recovery && ui.view === 'catalogue' ? `<div class="workspace-recovery"><div><strong>Brouillons retrouvés</strong><p>Des modifications enregistrées dans ce navigateur peuvent être reprises.</p></div>${btn('Reprendre', 'workspace-restore', 'primary small')}${btn('Ignorer', 'workspace-dismiss', 'quiet small')}</div>` : ''}${sourceLoadingNotice()}${body}${draftChanges().length ? '<div class="bottom-note">Modifications en brouillon</div>' : ''}</main></div></div>`;
 }
 function catalogueEntries() {
   return filterCatalogueEntries(
@@ -1135,7 +1136,7 @@ function catalogue(templates = false) {
         ? 'RÉFÉRENTIEL'
         : ui.catalogueMedia === 'messaging'
           ? 'PARCOURS MESSAGING'
-          : 'PARCOURS VOIX · WOLF V5',
+          : 'PARCOURS VOIX',
       templates ? 'Core Models' : 'Parcours clients',
       templates
         ? 'Un parcours complet à réutiliser et à faire évoluer pour vos entités.'
@@ -1270,7 +1271,7 @@ function fieldInput(field, index) {
 function visibleStepFields(node) {
   return ui.audience === 'admin'
     ? adminInspectorFields(node)
-    : businessInspectorModel(node).groups.flatMap((group) => group.fields);
+    : quickEditGroups(node, ui.businessTask).flatMap((group) => group.fields);
 }
 function nodeEditor(node, f) {
   if (!node) return empty('Étape introuvable', 'Revenez à la vue d’ensemble du parcours.');
@@ -1280,6 +1281,19 @@ function nodeEditor(node, f) {
   const branchFields = admin ? adminInspectorFields(node) : model.fields;
   const branchModel = businessBranches(node, branchFields, pending, ui.onlyConfigured);
   const allBusinessFields = model.fields;
+  if (!admin) {
+    // Vue Métier : les réglages de la carte ou de la rubrique affichée, pas tout le détail de l'étape.
+    model.groups = quickEditGroups(node, ui.businessTask);
+    const offered = new Set(model.groups.flatMap((group) => group.fields.map((f) => f.key))),
+      route = (field) => field.kind === 'route-type' || field.kind === 'route-target',
+      useful = (branch) => branch.fields.some((field) => !route(field) && offered.has(field.key)),
+      trimmed = (branch) => ({
+        ...branch,
+        fields: branch.fields.filter((field) => route(field) || offered.has(field.key)),
+      });
+    branchModel.all = branchModel.all.filter(useful).map(trimmed);
+    branchModel.branches = branchModel.branches.filter(useful).map(trimmed);
+  }
   model.groups = model.groups
     .map((group) => ({
       ...group,
@@ -1371,7 +1385,7 @@ function nodeEditor(node, f) {
  <form class="node-form" data-node="${index}">${admin ? '<h3 class="step-settings-heading">Réglages avancés</h3>' : ''}${fields.length ? groupHtml : '<p class="helper">Les suites de cette étape sont présentées ci-dessous.</p>'}</form>
  ${admin ? (branchModel.all.length ? '' : stepRelations(f, node.id, 'outgoing', { audience: ui.audience })) + stepRelations(f, node.id, 'attachments', { audience: ui.audience }) + stepRelations(f, node.id, 'contexts', { audience: ui.audience }) : ''}
  ${!admin && node.type === 'recording' ? stepRelations(f, node.id, 'outgoing', { audience: ui.audience }) : ''}
- ${!admin ? `<div class="business-admin-link">${btn(ui.onlyConfigured ? 'Afficher les réglages vides' : 'Masquer les réglages vides', 'toggle-configured', 'quiet small', `aria-pressed="${!ui.onlyConfigured}"`)}${btn('Voir les détails WOLF', 'set-audience', 'quiet small', 'data-audience="admin" data-panel="source"')}</div>` : ''}`
+ ${!admin ? `<div class="business-admin-link">${btn(ui.onlyConfigured ? 'Afficher les réglages vides' : 'Masquer les réglages vides', 'toggle-configured', 'quiet small', `aria-pressed="${!ui.onlyConfigured}"`)}</div>` : ''}`
  }
  </section>`;
 }
@@ -1411,7 +1425,6 @@ function diagramOptions() {
 }
 function businessOptions() {
   return {
-    contextData: contextData(),
     task: ui.businessTask,
     query: ui.businessQuery,
     selected: ui.journeyView === 'step' ? ui.node : -1,
@@ -2086,7 +2099,7 @@ function diagnosticView() {
     head(
       'ADMINISTRATION',
       'Diagnostic technique',
-      'Périmètre WOLF Voix V5 et Messaging V1.',
+      '',
       btn(icon('download') + ' Exporter la source', 'export-source', 'secondary'),
     ) +
     governancePanel() +
@@ -2224,8 +2237,16 @@ function render() {
             busy: ui.governanceBusy,
           }),
         activity: activityPage,
-        simulation: () => simulatorView(ui.simulation, { origin: ui.activitySource }),
-        callcompare: () => callComparisonView(ui.callComparison, { origin: ui.activitySource }),
+        simulation: () =>
+          simulatorView(ui.simulation, {
+            origin: ui.activitySource,
+            contextData: current() ? contextData() : null,
+          }),
+        callcompare: () =>
+          callComparisonView(ui.callComparison, {
+            origin: ui.activitySource,
+            contextData: current() ? contextData() : null,
+          }),
         designer: designerPage,
         wizard: wizardPage,
         quality: () => qualityView(current(), ui.qualityReport),
@@ -2463,6 +2484,11 @@ function fitGraph() {
 }
 // Le placement du diagramme est calculé hors du rendu : à son arrivée, la carte est redessinée, puis ajustée ou recentrée.
 onDiagramReady(() => {
+  // La simulation et la comparaison d'appels rejouent le même diagramme : elles l'attendent aussi.
+  if (['simulation', 'callcompare'].includes(ui.view) && !ui.loading) {
+    render();
+    return;
+  }
   if (
     ui.view !== 'flow' ||
     ui.audience !== 'admin' ||

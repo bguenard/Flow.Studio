@@ -35,8 +35,7 @@
 .sidebar-collapsed .brand strong,
 .sidebar-collapsed .brand span,
 .sidebar-collapsed .studio-name,
-.sidebar-collapsed .nav-label,
-.sidebar-collapsed .sidebar-context {
+.sidebar-collapsed .nav-label {
   display: none;
 }
 .sidebar-collapsed .sidebar nav {

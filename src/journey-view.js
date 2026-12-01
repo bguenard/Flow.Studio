@@ -1,26 +1,44 @@
 import { branchRank } from './business.js';
 import { journeySteps } from './journey-navigation.js';
 import { esc, icon, tag } from './ui-kit.js';
-import { audienceNodeTitle, audienceNodeSubtitle, isContextNode } from './journey-audience.js';
+import {
+  audienceNodeTitle,
+  audienceNodeSubtitle,
+  nodeRoleTitle,
+  isContextNode,
+} from './journey-audience.js';
 
 export function stepList(
   flow,
   { selectedId, overview, query = '', hasDraft = () => false, audience = 'business' } = {},
 ) {
+  const admin = audience === 'admin';
   const steps = journeySteps(flow)
-    .filter((step) => audience === 'admin' || !isContextNode(flow.nodes[step.index]))
+    .filter((step) => admin || !isContextNode(flow.nodes[step.index]))
     .map((step) => {
       const node = flow.nodes[step.index];
       return {
         ...step,
-        title: audienceNodeTitle(node, audience),
-        label: audienceNodeSubtitle(node, audience),
+        // Le nom lisible dans les deux vues, comme sur les cartes du diagramme. La clé et la table
+        // WOLF restent en infobulle et dans la recherche de la vue Administration.
+        title: audienceNodeTitle(node, 'business'),
+        label: admin ? nodeRoleTitle(node) : audienceNodeSubtitle(node, 'business'),
+        source: admin
+          ? [audienceNodeTitle(node, 'admin'), audienceNodeSubtitle(node, 'admin')]
+              .filter(Boolean)
+              .join(' · ')
+          : '',
         contextOnly: step.contextOnly || isContextNode(node),
       };
     });
   const needle = query.trim().toLocaleLowerCase('fr');
   const visible = steps.filter((step) =>
-    [step.title, step.label, ...step.incoming.map((link) => `${link.title} ${link.label}`)]
+    [
+      step.title,
+      step.label,
+      step.source,
+      ...step.incoming.map((link) => `${link.title} ${link.label}`),
+    ]
       .join(' ')
       .toLocaleLowerCase('fr')
       .includes(needle),
@@ -28,7 +46,7 @@ export function stepList(
   const links = (items) =>
     items
       .map((step) => {
-        return `<button title="${esc(step.title)}" class="journey-step ${!overview && selectedId === step.id ? 'active' : ''}" data-action="select-node" data-node="${step.index}" ${!overview && selectedId === step.id ? 'aria-current="step"' : ''}>
+        return `<button title="${esc(step.source || step.title)}" class="journey-step ${!overview && selectedId === step.id ? 'active' : ''}" data-action="select-node" data-node="${step.index}" ${!overview && selectedId === step.id ? 'aria-current="step"' : ''}>
       <span class="journey-step-icon">${icon(step.icon)}</span><span class="journey-step-copy"><strong>${esc(step.title).replace(/_/g, '_<wbr>')}</strong><small>${esc(step.entry ? 'Entrée du parcours' : step.label)}</small>${hasDraft(step.id) ? tag('Brouillon', 'amber') : ''}</span>
     </button>`;
       })

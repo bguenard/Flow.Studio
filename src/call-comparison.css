@@ -208,13 +208,17 @@
   max-height: 300px;
   background-color: #f6f8fa;
 }
-.comparison-lane .simulation-map-node.current {
-  border-color: var(--lane-accent);
+.comparison-lane .simulation-map-surface .diagram-card.current {
   box-shadow:
-    0 0 0 6px color-mix(in srgb, var(--lane-accent) 14%, transparent),
+    0 0 0 2px var(--lane-accent),
+    0 0 0 7px color-mix(in srgb, var(--lane-accent) 14%, transparent),
     0 14px 35px #17232d1a;
 }
-.comparison-lane.on-air .simulation-map-node.current {
+.comparison-lane .simulation-map-surface .diagram-card.current::after {
+  background: var(--lane-accent);
+  color: #fff;
+}
+.comparison-lane.on-air .simulation-map-surface .diagram-card.current {
   animation: comparison-pulse 1.8s ease-in-out infinite;
 }
 .comparison-listen {
@@ -431,6 +435,7 @@
 @keyframes comparison-pulse {
   50% {
     box-shadow:
+      0 0 0 2px var(--lane-accent),
       0 0 0 10px color-mix(in srgb, var(--lane-accent) 5%, transparent),
       0 14px 35px #17232d1a;
   }
@@ -460,7 +465,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .comparison-lane.on-air .simulation-map-node.current,
+  .comparison-lane.on-air .simulation-map-surface .diagram-card.current,
   .comparison-lane.is-speaking .comparison-wave i {
     animation: none;
   }

@@ -201,7 +201,7 @@ test('each control of a situation is listed with what the Studio knows about it'
   assert.match(html, /<strong>Enregistrement de l’appel<\/strong> <code>RECORDING<\/code>/);
   assert.match(html, /class="route-control-warning"[^>]*>[^<]*désactivé/);
   assert.match(html, /<strong>bot_qualification<\/strong>/);
-  // La vue Métier garde l'explication, sans le nom technique des contrôles connus.
+  // La vue Métier garde l'enregistrement, sans son nom technique, et rien des blocs techniques.
   const business = businessBranchView(
     model(n),
     'TRUE_TARGET_TYPE',
@@ -209,8 +209,24 @@ test('each control of a situation is listed with what the Studio knows about it'
     {},
     { routing: false, context },
   );
+  assert.match(business, /Contrôle exécuté avant cette suite<\/dt>/);
+  assert.equal(business.match(/<li class="route-control/g).length, 1);
   assert.match(business, /<strong>Enregistrement de l’appel<\/strong>/);
   assert.doesNotMatch(business, /<code>RECORDING<\/code>/);
+  assert.doesNotMatch(
+    business,
+    /Données de contexte|bot_qualification|propre à votre organisation/,
+  );
+  // Une suite qui n'appelle que des blocs techniques n'a aucun paramètre à montrer au métier.
+  const technical = fixture('decision', {
+    TRUE_TARGET_TYPE: 'decision|sub:INFO_ROUTAGE;bot_qualification',
+    TRUE_TARGET: 'suite',
+    TRUE_TARGET_AUDIO: '',
+  });
+  const view = (options) =>
+    businessBranchView(model(technical), 'TRUE_TARGET_TYPE', render, {}, { ...options, context });
+  assert.doesNotMatch(view({ routing: false }), /Paramètres de cette situation|branch-parameters/);
+  assert.match(view({ admin: true }), /Paramètres de cette situation/);
 });
 
 test('menu selector orders digits, star, hash and fallback, but renders only the selected choice', () => {

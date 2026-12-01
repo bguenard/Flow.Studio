@@ -169,26 +169,26 @@
 .workspace-recovery > div {
   flex: 1;
 }
-.simulator-hero {
-  background: #19252e;
-  border-radius: 16px;
-  padding: 24px 28px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  color: #fff;
-  gap: 24px;
-  margin: 0 0 24px;
+/* Studio d’appel : téléphone à gauche, parcours en direct au centre, choix de l’appel à droite
+   quand la largeur le permet, sinon sous la carte. Les variables règlent ces deux dispositions. */
+.simulator-head {
+  align-items: flex-end;
+  margin-bottom: 18px;
 }
-.simulator-hero p {
-  font-size: 13px;
-  color: #b8c5ce;
-  margin-top: 10px;
-  max-width: 660px;
+.simulator-head h1 {
+  font-size: clamp(24px, 1.9vw, 30px);
+}
+.simulator-head p {
+  margin-top: 6px;
+  font-size: 14px;
 }
 .simulator-number {
+  margin-left: 12px;
+  padding-left: 12px;
+  border-left: 1px solid #d5dce2;
+  color: #22313d;
   font-weight: 700;
-  margin-left: 20px;
+  font-variant-numeric: tabular-nums;
 }
 .live-dot {
   display: inline-block;
@@ -196,32 +196,45 @@
   height: 8px;
   border-radius: 50%;
   background: #ff7900;
-  margin-right: 8px;
-  box-shadow: 0 0 0 5px #ff790020;
+  margin-right: 10px;
+  box-shadow: 0 0 0 4px #ff790020;
 }
 .simulation-layout {
+  --simulation-columns: 312px minmax(0, 1fr);
+  --simulation-phone-rows: span 2;
+  --simulation-scene-position: static;
+  --simulation-sticky-top: 88px;
+  --simulation-map-height: clamp(300px, 44vh, 520px);
   display: grid;
-  grid-template-columns: 340px minmax(0, 1fr);
-  gap: 28px;
+  grid-template-columns: var(--simulation-columns);
+  gap: 20px;
   align-items: start;
 }
 .simulation-phone {
-  background: linear-gradient(160deg, #26353f, #111b23);
+  grid-row: var(--simulation-phone-rows);
+  background: linear-gradient(165deg, #25333d, #101920);
   color: white;
-  border: 1px solid #40515e;
-  border-radius: 36px;
-  padding: 20px 26px 24px;
-  box-shadow: 0 20px 45px #18273220;
+  border: 1px solid #3b4b57;
+  border-radius: 34px;
+  padding: 14px 22px 18px;
+  box-shadow:
+    0 0 0 4px #0f171d,
+    0 22px 44px #18273229;
   text-align: center;
-  position: sticky;
-  top: 24px;
+}
+/* Le téléphone reste en vue quand la fenêtre est assez haute pour le montrer en entier. */
+@media (min-height: 860px) {
+  .simulation-phone {
+    position: sticky;
+    top: var(--simulation-sticky-top);
+  }
 }
 .phone-speaker {
-  width: 64px;
+  width: 56px;
   height: 5px;
-  background: #596771;
+  background: #4f5d68;
   border-radius: 8px;
-  margin: 0 auto 25px;
+  margin: 0 auto 16px;
 }
 .phone-status {
   font-size: 10px;
@@ -239,11 +252,15 @@
   fill: none;
 }
 .simulation-phone h2 {
-  font-size: 22px;
-  line-height: 1.25;
-  margin: 20px 0 8px;
+  font-size: 19px;
+  line-height: 1.28;
+  margin: 14px 0 4px;
   color: white;
   overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .simulation-phone > p {
   font-size: 12px;
@@ -254,14 +271,14 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-  height: 72px;
-  margin: 16px 0;
+  height: 44px;
+  margin: 12px 0;
 }
 .voice-bars i {
-  width: 5px;
+  width: 4px;
   border-radius: 4px;
   background: #ff7900;
-  height: var(--bar);
+  height: calc(var(--bar) * 0.7);
   opacity: 0.75;
 }
 .simulation-phone.is-speaking .voice-bars i {
@@ -279,24 +296,34 @@
   border: 1px solid #ffffff14;
   border-radius: 13px;
   text-align: left;
-  padding: 15px;
-  font-size: 14px;
+  padding: 12px 14px;
+  font-size: 13.5px;
   line-height: 1.5;
-  max-height: 220px;
+  max-height: 150px;
   overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #4a5a66 transparent;
 }
 .phone-message small {
   display: block;
   color: #a9bdca;
   font-size: 11px;
-  margin-bottom: 7px;
+  margin-bottom: 5px;
 }
 .phone-message p + p {
-  margin-top: 15px;
+  margin-top: 12px;
+}
+.phone-actions {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 10px;
 }
 .phone-listen {
   width: 100%;
-  margin: 16px 0;
+  min-height: 36px;
+  margin: 0;
+  padding: 6px 12px;
+  font-size: 13px;
   color: #fff;
   background: #ffffff12;
   border: 1px solid #ffffff25;
@@ -313,17 +340,17 @@
 .phone-keypad {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 11px;
-  margin: 20px 12px;
+  gap: 9px 0;
+  margin: 14px 10px 0;
 }
 .phone-keypad button {
   background: #ffffff13;
   border: 1px solid #ffffff12;
   color: white;
   border-radius: 50%;
-  width: 58px;
-  height: 58px;
-  font-size: 23px;
+  width: 48px;
+  height: 48px;
+  font-size: 20px;
   justify-self: center;
 }
 .phone-keypad button:not(:disabled):hover {
@@ -336,10 +363,36 @@
 .phone-bottom {
   font-size: 10px;
   color: #a9bdca;
-  margin-top: 20px;
+  margin-top: 14px;
 }
+.simulation-scene {
+  min-width: 0;
+  position: var(--simulation-scene-position);
+  top: var(--simulation-sticky-top);
+}
+.simulation-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #5d6b77;
+}
+.simulation-note svg {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  fill: none;
+}
+/* Deux colonnes sous la carte, une seule dans la colonne de droite : la place disponible décide. */
 .simulation-workbench {
   min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 16px;
+  align-items: start;
 }
 .simulation-metrics {
   display: grid;
@@ -373,13 +426,12 @@
   background: #fff;
   border: 1px solid #e0e6eb;
   border-radius: 14px;
-  padding: 26px;
-  margin-bottom: 20px;
+  padding: 20px 22px;
 }
 .simulation-decision h2 {
-  font-size: 22px;
+  font-size: 20px;
   line-height: 1.35;
-  margin: 12px 0;
+  margin: 8px 0;
 }
 .simulation-decision > p {
   font-size: 13px;
@@ -388,8 +440,8 @@
 }
 .simulation-choices {
   display: grid;
-  gap: 10px;
-  margin: 22px 0;
+  gap: 8px;
+  margin: 16px 0;
 }
 .simulation-choice {
   display: flex;
@@ -399,7 +451,7 @@
   background: #f8fafb;
   border: 1px solid #e1e7ed;
   border-radius: 10px;
-  padding: 17px;
+  padding: 12px 14px;
   color: #23323e;
   cursor: pointer;
   transition:
@@ -446,12 +498,12 @@
   display: flex;
   gap: 9px;
   flex-wrap: wrap;
-  margin-top: 24px;
+  margin-top: 18px;
 }
 .simulation-trace ol {
   list-style: none;
   padding: 0;
-  margin: 24px 0 0;
+  margin: 16px 0 0;
 }
 .simulation-trace li {
   display: flex;
@@ -492,9 +544,6 @@
   overflow: auto;
   align-items: start;
 }
-.simulation-layout:fullscreen .simulation-phone {
-  position: sticky;
-}
 .simulation-layout:fullscreen .simulation-trace {
   max-height: 380px;
   overflow: auto;
@@ -512,9 +561,6 @@
   }
   .simulation-metrics article {
     padding: 14px;
-  }
-  .simulator-hero {
-    flex-wrap: wrap;
   }
   .publication-bar {
     flex-wrap: wrap;
@@ -559,6 +605,7 @@
 }
 
 .simulation-layout.is-presenting {
+  --simulation-sticky-top: 28px;
   grid-auto-rows: max-content;
   position: fixed;
   inset: 0;
@@ -579,19 +626,20 @@
 .simulation-presentation-bar strong {
   font-size: 20px;
 }
-.simulation-layout.is-presenting .simulation-phone {
-  position: static;
-}
 
 .simulation-playback {
+  grid-column: 1/-1;
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 16px;
   background: #fff6ed;
   border: 1px solid #ffd3ad;
   border-radius: 12px;
-  padding: 18px;
-  margin-bottom: 20px;
+  padding: 12px 14px;
+}
+.simulation-playback > div {
+  flex: 1 1 240px;
+  min-width: 0;
 }
 .simulation-playback strong {
   font-size: 14px;
@@ -656,6 +704,72 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.simulation-scene .simulation-map-panel > header {
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  padding: 12px 18px;
+}
+.simulation-scene .simulation-map-panel > header > div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 18px;
+}
+.simulation-scene .simulation-map-panel header strong {
+  font-size: 15px;
+}
+.simulation-scene .simulation-map-panel header p {
+  margin-top: 0;
+}
+.simulation-scene .simulation-map-viewport {
+  height: var(--simulation-map-height);
+}
+.simulation-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  font-size: 12px;
+  color: #52616d;
+}
+.simulation-stats span {
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #f1f4f6;
+  white-space: nowrap;
+}
+.simulation-stats b {
+  font-size: 13px;
+  color: #22313d;
+}
+.simulation-stats .warn {
+  background: #fff1dd;
+  color: #8a4b00;
+}
+.simulation-stats .warn b {
+  color: inherit;
+}
+/* Grande largeur : trois colonnes, le téléphone et la carte restent en vue pendant que le fil de l’appel s’allonge.
+   Seuils = largeur utile de 1 440 px, menu latéral déployé (244 px) ou réduit (72 px). */
+@media (min-width: 1760px) {
+  .simulation-layout {
+    --simulation-columns: 312px minmax(0, 1fr) clamp(380px, 28%, 520px);
+    --simulation-phone-rows: auto;
+    --simulation-scene-position: sticky;
+    --simulation-map-height: clamp(360px, calc(100vh - 350px), 760px);
+  }
+}
+@media (min-width: 1590px) {
+  .sidebar-collapsed .simulation-layout,
+  .simulation-layout.is-presenting {
+    --simulation-columns: 312px minmax(0, 1fr) clamp(380px, 28%, 520px);
+    --simulation-phone-rows: auto;
+    --simulation-scene-position: sticky;
+    --simulation-map-height: clamp(360px, calc(100vh - 350px), 760px);
+  }
+  .simulation-layout.is-presenting {
+    --simulation-map-height: clamp(360px, calc(100vh - 270px), 900px);
+  }
+}
 .map-dot {
   display: inline-block;
   width: 9px;
@@ -691,77 +805,80 @@
   inset: 0;
   overflow: visible;
 }
-.simulation-map-edge {
-  stroke: #b7c1c9;
-  stroke-width: 2;
-  fill: none;
+/* La carte rejoue le diagramme de la vue Administration (journey-diagram.css) ; seuls l’état
+   de la simulation et l’absence d’interaction s’ajoutent ici. */
+.simulation-map-viewport {
+  --studio-canvas: #f5f8fa;
 }
-.simulation-map-edge.travelled {
-  stroke: #f58220;
-  stroke-width: 4;
-  stroke-dasharray: 9 5;
-  animation: simulation-path 1s linear infinite;
+.simulation-map-viewport > .canvas-status {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  padding: 48px 24px;
+  color: #5f6a75;
+  font-size: 15px;
+  text-align: center;
 }
-.simulation-map-surface text {
-  fill: #647582;
-  font-size: 13px;
-  paint-order: stroke;
-  stroke: #f5f8fa;
-  stroke-width: 5px;
-  stroke-linejoin: round;
-}
-.simulation-map-node {
+.simulation-map-surface .canvas-lines {
+  display: block;
   position: absolute;
-  background: #fff;
-  border: 2px solid #d9e2e9;
-  border-radius: 14px;
-  padding: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  box-shadow: 0 5px 15px #24384b0b;
-}
-.simulation-map-node > span {
-  font-size: 13px;
-  color: #5b6c79;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.simulation-map-node svg {
-  width: 19px;
-  height: 19px;
-  stroke: currentColor;
+  inset: 0;
+  max-width: none;
+  overflow: visible;
   fill: none;
+  stroke: none;
+  pointer-events: none;
 }
-.simulation-map-node strong {
-  font-size: 17px;
-  line-height: 1.25;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+.simulation-map-surface .diagram-card {
+  cursor: default;
 }
-.simulation-map-node small {
-  font-size: 12px;
-  color: #5c6c77;
-  margin-top: auto;
-}
-.simulation-map-node.visited {
-  border-color: #69b69e;
-  background: #effaf5;
-}
-.simulation-map-node.current {
-  border-color: #ff7900;
-  background: #fff5e9;
+.simulation-map-surface .diagram-card.visited {
   box-shadow:
+    0 0 0 2px #69b69e,
+    0 4px 14px rgb(22 37 51 / 5%);
+}
+.simulation-map-surface .diagram-card.current {
+  box-shadow:
+    0 0 0 2px #ff7900,
     0 0 0 7px #ff790026,
     0 8px 28px #ff790023;
   animation: simulation-glow 1.8s ease-in-out infinite alternate;
 }
-.simulation-map-node.current small {
-  color: #ac4d00;
+.simulation-map-surface .diagram-card[data-state-label]::after {
+  content: attr(data-state-label);
+  position: absolute;
+  top: -12px;
+  right: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #e3f5ee;
+  color: #1c6652;
+  font-size: 11.5px;
   font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  box-shadow: 0 0 0 1px #69b69e;
+}
+.simulation-map-surface .diagram-card.current::after {
+  background: #ff7900;
+  color: #1a1a1a;
+  box-shadow: none;
+}
+.simulation-map-surface .canvas-edge.travelled .canvas-edge-line {
+  stroke: #f58220;
+  stroke-width: 3.2;
+  stroke-dasharray: 9 5;
+  animation: simulation-path 1s linear infinite;
+}
+.simulation-map-surface .diagram-exit.travelled .diagram-exit-label {
+  color: #a94e00;
+}
+.simulation-map-surface .diagram-exit.travelled .diagram-port {
+  border-color: #f58220;
+  background: #f58220;
+}
+.simulation-map-surface .diagram-exit.travelled .diagram-exit-end::before {
+  background: #f58220;
 }
 .simulation-audio-controls p {
   font-size: 12px;
@@ -786,13 +903,14 @@
 @keyframes simulation-glow {
   to {
     box-shadow:
+      0 0 0 2px #ff7900,
       0 0 0 10px #ff790013,
       0 8px 28px #ff79003a;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .simulation-map-edge.travelled,
-  .simulation-map-node.current {
+  .simulation-map-surface .canvas-edge.travelled .canvas-edge-line,
+  .simulation-map-surface .diagram-card.current {
     animation: none;
   }
 }

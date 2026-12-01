@@ -14,6 +14,7 @@ import { createComparisonPlayback } from '../src/call-comparison-playback.js';
 import { simulationPlaylist } from '../src/simulation-audio.js';
 import { comparisonPlaylist } from '../src/call-comparison-audio.js';
 import { callComparisonView } from '../src/call-comparison-view.js';
+import { prepareDiagram } from '../src/journey-diagram.js';
 
 // Independent fixtures exercise actual data-table routing instead of implementation-shaped stubs.
 function flow({
@@ -374,9 +375,10 @@ test('review: looping paths stop at the budget and never claim a real-call succe
     assert.equal(callComparisonReport(c)[side].executedInGenesys, false);
   }
 });
-test('review: paired maps have distinct SVG marker identities and independently illuminated nodes', () => {
-  const c = advanceCallComparison(createCallComparison(flow(), flow(), { scenario: 'closed' })),
-    html = callComparisonView(c);
+test('review: paired maps have distinct SVG marker identities and independently illuminated nodes', async () => {
+  const c = advanceCallComparison(createCallComparison(flow(), flow(), { scenario: 'closed' }));
+  for (const side of ['before', 'after']) await prepareDiagram(c.lanes[side].flow);
+  const html = callComparisonView(c);
   const markerIds = [...html.matchAll(/<marker id="([^"]+)"/g)].map((match) => match[1]);
   assert.equal(markerIds.length, 4);
   assert.equal(new Set(markerIds).size, 4);
@@ -384,8 +386,8 @@ test('review: paired maps have distinct SVG marker identities and independently 
   assert.ok(markerIds.includes('compare-after-arrow'));
   const before = html.slice(html.indexOf('data-side="before"'), html.indexOf('data-side="after"'));
   const after = html.slice(html.indexOf('data-side="after"'));
-  assert.match(before, /current" data-map-node="schedule:hours"/);
-  assert.match(after, /current" data-map-node="entry:\+33123456789"/);
+  assert.match(before, /class="diagram-card current"[^>]*data-card="schedule:hours"/);
+  assert.match(after, /class="diagram-card current"[^>]*data-card="entry:\+33123456789"/);
 });
 test('review: comparison UI escapes configuration, context and error text and labels its simulated status', () => {
   const f = structuredClone(flow());

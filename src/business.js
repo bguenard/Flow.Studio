@@ -8,7 +8,7 @@ import {
 } from './decision-fields.js';
 import { resourceForField } from './genesys-resources.js';
 import { fieldLabel, isCopyableField, isIdentityField } from './draft-fields.js';
-import { controlLabel } from './route-controls.js';
+import { controlLabel, isHiddenControl } from './route-controls.js';
 
 const own = (object, key) => Object.prototype.hasOwnProperty.call(object || {}, key);
 const text = (value) => (value === undefined || value === null ? '' : String(value));
@@ -163,11 +163,19 @@ function describeControls(value) {
     text(value)
       .split(';')
       .map((part) => part.trim())
-      .filter(Boolean)
+      .filter((name) => name && !isHiddenControl(name))
       .map((name) => controlLabel(name) || humanText(name))
       .join(' · ') || 'Aucun contrôle'
   );
 }
+/** Vrai si la liste ne contient que des traitements que le Studio n'affiche pas. */
+const onlyHiddenControls = (value) => {
+  const names = text(value)
+    .split(';')
+    .map((part) => part.trim())
+    .filter(Boolean);
+  return names.length > 0 && names.every(isHiddenControl);
+};
 
 function describeTargetType(value) {
   const [rawType, ...parameters] = text(value).split('|');
@@ -183,13 +191,14 @@ function describeTargetType(value) {
       if (offset < 1) return `Paramètre non reconnu « ${part.trim()} »`;
       const name = part.slice(0, offset).trim(),
         content = part.slice(offset + 1).trim();
-      if (name.toLowerCase() === 'sub') return `Contrôles : ${describeControls(content)}`;
+      if (name.toLowerCase() === 'sub')
+        return onlyHiddenControls(content) ? '' : `Contrôles : ${describeControls(content)}`;
       if (name.toLowerCase() === 'lang') return `Langue : ${describeValue('LANGUAGE', content)}`;
       if (name.toLowerCase() === 'status')
         return `Statut : ${humanText(content) || 'Non renseigné'}`;
       return `Paramètre non reconnu « ${name} » : ${humanText(content) || 'Non renseigné'}`;
     });
-  return [title, ...details].join(' · ');
+  return [title, ...details.filter(Boolean)].join(' · ');
 }
 
 /** Readable presentation only. Original identifiers and values are never modified. */

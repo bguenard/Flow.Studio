@@ -1,5 +1,5 @@
 import { isMessageNode } from './media-profiles.js';
-import { branchRank as routeBranchRank } from './business.js';
+import { branchRank as routeBranchRank, describeValue } from './business.js';
 import { routeTargetKey, routeTypeLabels } from './v5-fields.js';
 import { fieldLabel } from './draft-fields.js';
 import { esc } from './ui-kit.js';
@@ -110,8 +110,19 @@ export function businessBranches(node, fields, pending = {}, onlyConfigured = tr
 function destination(branch) {
   const type = branch.fields.find((f) => f.kind === 'route-type'),
     target = branch.fields.find((f) => f.kind === 'route-target');
+  // Les contrôles d'une suite se lisent dans la liste qui suit, limitée à ce qui concerne le métier.
+  const raw = String(type?.value ?? ''),
+    controls = (part) => /^\s*sub:/i.test(part);
   const parts = [
-    type?.display,
+    raw.split('|').some(controls)
+      ? describeValue(
+          type.key,
+          raw
+            .split('|')
+            .filter((part) => !controls(part))
+            .join('|'),
+        )
+      : type?.display,
     !['disconnect', 'next', 'enable', 'disable'].includes(branch.route) && present(target?.value)
       ? target.display
       : '',
@@ -164,7 +175,11 @@ export function businessBranchView(
 
 /** Un contrôle par ligne, avec ce que les tables chargées permettent d'en dire. */
 function controlsView(value, branch, context) {
-  const controls = routeControls(value, { ...context, waiting: /^INQUEUE/.test(branch.id) });
+  // Le métier ne lit ni les données de contexte ni les traitements propres à l'organisation.
+  const controls = routeControls(value, {
+    ...context,
+    waiting: /^INQUEUE/.test(branch.id),
+  }).filter((control) => context.admin || !['context', 'custom'].includes(control.kind));
   if (!controls.length) return '';
   // Le réglage d'enregistrement de ce parcours est un bloc que l'on peut ouvrir et modifier.
   const link = (context.flow?.edges || []).find(
@@ -199,7 +214,8 @@ export function branchParametersView(branch, pending = {}, context = {}) {
         { pdata: 'Contexte transmis', lang: 'Langue', status: 'Statut' }[name] ||
         'Paramètre associé';
       return `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`;
-    });
+    })
+    .filter(Boolean);
   return details.length
     ? `<section class="branch-parameters" aria-label="Paramètres de cette situation"><h5>Paramètres de cette situation</h5><dl>${details.join('')}</dl><p class="helper">Ces paramètres sont propres à cette situation, même si la destination est commune.</p></section>`
     : '';

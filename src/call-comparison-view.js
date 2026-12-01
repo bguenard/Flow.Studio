@@ -15,7 +15,7 @@ const words = (value) =>
     : typeof value === 'object'
       ? JSON.stringify(value)
       : String(value);
-function lane(c, side, origin = 'genesys') {
+function lane(c, side, origin = 'genesys', contextData = null) {
   const s = c.lanes[side];
   if (!s)
     return `<article class="comparison-lane unavailable"><header><span>01 · AVANT</span><h2>Pas encore publié</h2></header><p>Ce parcours n’existe pas dans la version chargée depuis Genesys. L’essai présente uniquement la nouvelle version.</p></article>`;
@@ -24,7 +24,7 @@ function lane(c, side, origin = 'genesys') {
     active = c.cursor === side && !comparisonComplete(c),
     items = comparisonPlaylist(c, side),
     events = c.events[side];
-  return `<article class="comparison-lane ${side} ${active ? 'on-air' : ''}" data-side="${side}"><header><div><span>${side === 'before' ? '01 · VERSION CHARGÉE DEPUIS ' + (origin === 'genesys' ? 'GENESYS' : 'L’EXPORT') : '02 · BROUILLON ENREGISTRÉ'}</span><h2>${sideLabel[side]}</h2></div><b>${c.done[side] ? 'Essai terminé' : active ? 'En cours' : 'En attente'}</b></header>${simulationMap(s, { namespace: 'compare-' + side, title: sideLabel[side] + ' · parcours de l’appel' })}<section class="comparison-listen"><div class="comparison-wave" aria-hidden="true">${Array.from({ length: 18 }, () => '<i></i>').join('')}</div><div><span class="comparison-step-label">${s.status === 'active' ? 'L’APPELANT ENTEND' : 'ISSUE DE CET ESSAI'}</span><h3>${esc(s.status === 'active' ? step.title : s.outcome)}</h3><div class="comparison-messages">${items.length ? items.map((item) => `<p>${item.kind === 'tts' ? '« ' + esc(item.text) + ' »' : item.kind === 'prompt' ? icon('play') + ' Message enregistré · ' + esc(item.name) : esc(item.name)}</p>`).join('') : '<p class="muted">Aucune annonce à cette étape.</p>'}</div></div></section><div class="comparison-reason">${icon('chevron')}<span>${esc(choice.reason)}</span></div><ol class="comparison-trail">${
+  return `<article class="comparison-lane ${side} ${active ? 'on-air' : ''}" data-side="${side}"><header><div><span>${side === 'before' ? '01 · VERSION CHARGÉE DEPUIS ' + (origin === 'genesys' ? 'GENESYS' : 'L’EXPORT') : '02 · BROUILLON ENREGISTRÉ'}</span><h2>${sideLabel[side]}</h2></div><b>${c.done[side] ? 'Essai terminé' : active ? 'En cours' : 'En attente'}</b></header>${simulationMap(s, { namespace: 'compare-' + side, title: sideLabel[side] + ' · parcours de l’appel', contextData })}<section class="comparison-listen"><div class="comparison-wave" aria-hidden="true">${Array.from({ length: 18 }, () => '<i></i>').join('')}</div><div><span class="comparison-step-label">${s.status === 'active' ? 'L’APPELANT ENTEND' : 'ISSUE DE CET ESSAI'}</span><h3>${esc(s.status === 'active' ? step.title : s.outcome)}</h3><div class="comparison-messages">${items.length ? items.map((item) => `<p>${item.kind === 'tts' ? '« ' + esc(item.text) + ' »' : item.kind === 'prompt' ? icon('play') + ' Message enregistré · ' + esc(item.name) : esc(item.name)}</p>`).join('') : '<p class="muted">Aucune annonce à cette étape.</p>'}</div></div></section><div class="comparison-reason">${icon('chevron')}<span>${esc(choice.reason)}</span></div><ol class="comparison-trail">${
     events
       .slice(-5)
       .map(
@@ -36,7 +36,7 @@ function lane(c, side, origin = 'genesys') {
 }
 const counted = (count, one, many) =>
   Number(count) > 1 || !Number.isFinite(Number(count)) ? many : one;
-export function callComparisonView(c, { origin = 'genesys' } = {}) {
+export function callComparisonView(c, { origin = 'genesys', contextData = null } = {}) {
   const diff = comparisonDiff(c),
     complete = comparisonComplete(c),
     s = c.lanes[c.cursor],
@@ -82,7 +82,7 @@ export function callComparisonView(c, { origin = 'genesys' } = {}) {
           )
           .join('')}</div></section>`
       : ''
-  }<div class="comparison-duet">${lane(c, 'before', origin)}${lane(c, 'after', origin)}</div>${
+  }<div class="comparison-duet">${lane(c, 'before', origin, contextData)}${lane(c, 'after', origin, contextData)}</div>${
     complete
       ? `<section class="comparison-verdict"><span>COMPARATIF TERMINÉ</span><h2>Résultat du comparatif</h2><div>${Object.entries(
           c.lanes,

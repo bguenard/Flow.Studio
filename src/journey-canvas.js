@@ -470,8 +470,9 @@ export function journeyModel(
 }
 
 /**
- * Placement fait main, conservé pour la carte de simulation et la carte d'activité.
- * Le diagramme de la vue Administration est placé par ELK : voir journey-diagram.js.
+ * Placement fait main, conservé pour la carte d'activité.
+ * Le diagramme de la vue Administration, que rejoue la carte de simulation, est placé par ELK :
+ * voir journey-diagram.js.
  */
 export function layoutJourney(flow, { allLinks = false } = {}) {
   const { nodes, byId, edges, hiddenLinksCount, hiddenNodeCount, attachments } = journeyModel(

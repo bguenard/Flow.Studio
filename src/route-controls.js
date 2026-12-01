@@ -51,6 +51,13 @@ function recordingShare(name) {
   return match ? { share: match[1] ? Number(match[1]) : null } : null;
 }
 
+/**
+ * Traitements d'amorçage que le Studio n'affiche jamais : ni carte, ni ligne de contrôle.
+ * Ils restent dans les tables tels quels ; seul l'affichage les ignore.
+ */
+const HIDDEN = new Set(['INIT_CONTEXT']);
+export const isHiddenControl = (name) => HIDDEN.has(text(name).trim().toUpperCase());
+
 /** Noms d'une liste de contrôles (`A;B`), dans l'ordre d'exécution. */
 export const controlNames = (value) =>
   text(value)
@@ -162,7 +169,7 @@ export function routeControls(value, context = {}) {
   return text(value)
     .split(';')
     .map((part) => part.trim())
-    .filter(Boolean)
+    .filter((name) => name && !isHiddenControl(name))
     .map((name) => {
       const recording = recordingShare(name);
       if (recording) return recordingControl(name, recording, context);

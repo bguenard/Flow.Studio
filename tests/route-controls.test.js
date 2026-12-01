@@ -107,3 +107,23 @@ test('control labels cover the recording share and keep custom names readable', 
     'Règle d’orientation · Contrôles : bot qualification · Enregistrement de l’appel (50 % des appels)',
   );
 });
+
+test('init_context is never shown: neither as a control nor in a route summary', () => {
+  assert.deepEqual(
+    routeControls('init_context;RECORDING;bot_qualification', { snapshot, flow: flow('Home') }).map(
+      (control) => control.name,
+    ),
+    ['RECORDING', 'bot_qualification'],
+  );
+  assert.deepEqual(routeControls(' INIT_CONTEXT '), []);
+  assert.equal(
+    describeValue('NEXT_TARGET_TYPE', 'decision|sub:init_context;bot_qualification'),
+    'Règle d’orientation · Contrôles : bot qualification',
+  );
+  // Une suite dont c'est le seul contrôle se lit comme une suite sans contrôle.
+  assert.equal(
+    describeValue('NEXT_TARGET_TYPE', 'decision|sub:init_context'),
+    'Règle d’orientation',
+  );
+  assert.equal(describeValue('SUBROUTINES_LIST', 'init_context'), 'Aucun contrôle');
+});

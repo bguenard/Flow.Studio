@@ -14,6 +14,7 @@ import {
   rewindSimulation,
 } from '../src/call-simulator.js';
 import { simulationMap } from '../src/simulation-map.js';
+import { prepareDiagram } from '../src/journey-diagram.js';
 const flow = () => ({
   id: 'entry',
   nodes: [
@@ -251,22 +252,28 @@ test('missing, ambiguous or forbidden prompts cannot be silently substituted', a
   });
   await assert.rejects(denied('A', 'fr-fr', signal), /refusée/);
 });
-test('live map highlights only travelled branches and rewinds its history, including terminal destinations', () => {
+test('live map highlights only travelled branches and rewinds its history, including terminal destinations', async () => {
   let s = startSimulation(flow());
+  await prepareDiagram(s.flow);
+  const travelled = (html) => (html.match(/class="canvas-edge travelled"/g) || []).length;
   let html = simulationMap(s);
   assert.match(html, /Accueil &lt;client&gt;/);
-  assert.equal((html.match(/simulation-map-edge travelled/g) || []).length, 0);
+  assert.match(html, /class="diagram-card current"[^>]*data-card="entry"/);
+  assert.equal(travelled(html), 0);
   s = advanceSimulation(s, simulationStep(s).routes[0].id);
   html = simulationMap(s);
-  assert.match(html, /current" data-map-node="menu"/);
-  assert.match(html, /visited" data-map-node="entry"/);
-  assert.equal((html.match(/simulation-map-edge travelled/g) || []).length, 1);
+  assert.match(html, /class="diagram-card current"[^>]*data-card="menu"/);
+  assert.match(html, /class="diagram-card visited"[^>]*data-card="entry"/);
+  assert.equal(travelled(html), 1);
+  // Une fin d'appel est une sortie de la carte, comme dans la vue Administration : la carte reste courante, sa sortie est marquée.
   const ended = advanceSimulation(s, simulationStep(s).routes[0].id);
   html = simulationMap(ended);
-  assert.match(html, /current" data-map-node="destination:/);
+  assert.match(html, /class="diagram-card current"[^>]*data-card="menu"/);
+  assert.equal((html.match(/class="diagram-exit inline[^"]* travelled"/g) || []).length, 1);
   html = simulationMap(rewindSimulation(s));
-  assert.equal((html.match(/simulation-map-edge travelled/g) || []).length, 0);
-  assert.match(html, /current" data-map-node="entry"/);
+  assert.equal(travelled(html), 0);
+  assert.doesNotMatch(html, /class="diagram-exit[^"]* travelled"/);
+  assert.match(html, /class="diagram-card current"[^>]*data-card="entry"/);
 });
 
 test('the caller simulation never reads the adviser whisper or a disabled recording announcement', () => {

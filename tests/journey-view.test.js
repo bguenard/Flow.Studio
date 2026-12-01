@@ -84,12 +84,15 @@ test('business navigation counts actual route steps and administration retains c
   );
   assert.ok(business.includes('Brouillon'));
   assert.ok(admin.includes('Informations rattachées aux étapes'));
-  assert.ok(admin.includes('CTX_CLIENT_V5'));
+  assert.ok(admin.includes('Informations du client'));
+  assert.ok(!business.includes('Informations du client'));
   assert.ok(!business.includes('CTX_CLIENT_V5'));
   assert.deepEqual(flow, original);
 });
 
-test('navigation uses readable decision summaries for business and source identifiers for administration', () => {
+const visibleText = (html) => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+
+test('navigation uses readable decision summaries for business and never shows source identifiers', () => {
   const flow = fixture(),
     business = stepList(flow),
     admin = stepList(flow, { audience: 'admin' });
@@ -97,10 +100,33 @@ test('navigation uses readable decision summaries for business and source identi
   assert.ok(business.includes('Crise est égal à Actif'));
   for (const raw of ['CRISE==|ACTIF', 'DECISION_CR350_V5', 'W_DECISION_v5'])
     assert.ok(!business.includes(raw));
-  assert.ok(admin.includes('DECISION_CR350_V5'));
-  assert.ok(admin.includes('W_DECISION_v5'));
   assert.ok(stepList(flow, { query: 'Crise est égal' }).includes('data-node="1"'));
   assert.ok(!stepList(flow, { query: 'Crise est égal' }).includes('data-node="2"'));
+  // En Administration, la liste se lit comme les cartes du diagramme : un nom, puis la nature de l'étape.
+  const shown = visibleText(admin);
+  assert.match(shown, /Decision CR350 Règle d’orientation/);
+  assert.match(shown, /Informations du client Informations client/);
+  for (const raw of [
+    'DECISION_CR350_V5',
+    'CTX_CLIENT_V5',
+    'W_DECISION_v5',
+    'W_PARTICIPANT_DATA_v5',
+    '· decision',
+    '· pdata',
+  ])
+    assert.ok(!shown.includes(raw), `nom technique affiché : ${raw}`);
+});
+
+test('administration keeps the source identifier one hover or one search away', () => {
+  const flow = fixture(),
+    admin = stepList(flow, { audience: 'admin' });
+  assert.ok(admin.includes('title="DECISION_CR350_V5 · W_DECISION_v5 · decision"'));
+  assert.ok(stepList(flow, { audience: 'admin', query: 'cr350_v5' }).includes('data-node="1"'));
+  assert.ok(!stepList(flow, { audience: 'admin', query: 'cr350_v5' }).includes('data-node="2"'));
+  assert.ok(stepList(flow, { audience: 'admin', query: 'w_decision' }).includes('data-node="1"'));
+  // La vue Métier ne cherche pas dans les identifiants qu'elle ne montre pas.
+  assert.ok(!stepList(flow, { query: 'cr350_v5' }).includes('data-node="1"'));
+  assert.ok(!stepList(flow).includes('title="DECISION_CR350_V5'));
 });
 
 test('business relation titles preserve the same routing targets while context links remain available in administration', () => {

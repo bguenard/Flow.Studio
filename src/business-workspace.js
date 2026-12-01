@@ -8,7 +8,7 @@ import { describeValue, flowRoutes, branchRank } from './business.js';
 import { esc, icon, btn, tag } from './ui-kit.js';
 import { normalizeSelectSearch } from './searchable-select.js';
 import { stepIcon } from './journey-navigation.js';
-import { inlineControlBlocks, blockPresentation, CUSTOM_BLOCK_NOTE } from './control-blocks.js';
+import { inlineControlBlocks } from './control-blocks.js';
 
 export const businessTasks = [
   { id: 'all', label: 'Fil de l’appel', icon: 'layers' },
@@ -43,6 +43,20 @@ export function taskFields(node, task = 'all') {
     : model.groups
         .filter((group) => definition?.groups.includes(group.id))
         .flatMap((group) => group.fields);
+}
+/** Rubriques qu'une carte du fil de l'appel montre : ce que l'appelant entend, quand, et qui répond. */
+const STORY_GROUPS = ['condition', 'messages', 'calendars', 'team', 'recording'];
+/**
+ * Réglages que « Modifier » propose en vue Métier : ceux que la carte montre dans le fil de
+ * l'appel, ou ceux de la rubrique affichée. Une étape qui n'en a aucun garde tous ses réglages,
+ * pour qu'aucun ne devienne inaccessible.
+ */
+export function quickEditGroups(node, task = 'all') {
+  const groups = businessInspectorModel(node).groups,
+    wanted =
+      task === 'all' ? STORY_GROUPS : businessTasks.find((item) => item.id === task)?.groups || [];
+  const useful = groups.filter((group) => wanted.includes(group.id));
+  return useful.length ? useful : groups;
 }
 export function availableBusinessTasks(flow) {
   return businessTasks
@@ -125,107 +139,49 @@ const line = (field, value, glyph) =>
 
 export function businessSteps(
   flow,
-  {
-    task = 'all',
-    query = '',
-    selected = -1,
-    pending = new Map(),
-    drafts = new Map(),
-    contextData = null,
-  } = {},
+  { task = 'all', query = '', selected = -1, pending = new Map(), drafts = new Map() } = {},
 ) {
   const needle = normalizeSelectSearch(query),
     story = task === 'all',
     messaging = flow.media === 'messaging',
     voice = messaging ? 'message' : 'speaker';
   // Le numéro d'une étape ne dépend ni de la rubrique ni de la recherche : une branche peut le citer.
-  // Les données de contexte et l'enregistrement se lisent à leur place dans l'appel :
-  // entre l'étape qui les demande et sa suite.
+  // L'enregistrement se lit à sa place dans l'appel : entre l'étape qui le demande et sa suite.
   const inlined = inlineControlBlocks(flow, flowRoutes(flow), { instances: false }),
-    routes = inlined.routes.filter((route) => route.relationship !== 'context'),
     blocks = inlined.blocks,
     merged = inlined.merged,
     hidden = inlined.hidden;
-  /** Blocs sans ligne propre lus juste après une étape, dans l'ordre de l'appel. */
-  const blocksAfter = (id) => {
-    const found = [],
-      queue = [id];
-    while (queue.length) {
-      const from = queue.shift();
-      for (const route of routes)
-        if (route.fromId === from && blocks.has(route.toId) && !found.includes(route.toId)) {
-          found.push(route.toId);
-          queue.push(route.toId);
-        }
+  // Les données de contexte et les traitements propres à l'organisation n'ont rien à régler pour
+  // le métier : une suite qui les traverse se lit jusqu'à l'étape, ou la fin d'appel, qui les suit.
+  const past = (route) => {
+    const crossed = new Set();
+    let reached = route;
+    while (blocks.has(reached.toId) && !crossed.has(reached.toId)) {
+      crossed.add(reached.toId);
+      const host = route.hostId || route.id,
+        exit = inlined.routes.find((next) => next.fromId === reached.toId && next.hostId === host);
+      if (!exit) break;
+      reached = exit;
     }
-    return found;
+    return reached === route
+      ? route
+      : {
+          ...route,
+          toId: reached.toId,
+          toTitle: reached.toTitle,
+          terminal: reached.terminal,
+          dynamic: reached.dynamic,
+          resolved: reached.resolved,
+          edge: { ...route.edge, type: reached.edge.type, target: reached.edge.target },
+        };
   };
+  const routes = inlined.routes
+    .filter((route) => route.relationship !== 'context' && !blocks.has(route.fromId))
+    .map(past);
   const numbers = new Map();
   for (const node of flow.nodes)
-    if (!isContextNode(node) && !(story && hidden.has(node.id))) {
+    if (!isContextNode(node) && !(story && hidden.has(node.id)))
       numbers.set(node.id, numbers.size + 1);
-      for (const block of blocksAfter(node.id)) numbers.set(block, numbers.size + 1);
-    }
-  const blockLink = (id, title) => {
-    const look = blockPresentation(blocks.get(id));
-    return `<button type="button" class="story-link" data-kind="${esc(blocks.get(id).kind)}" data-action="${look.action}" data-card="${esc(id)}"><span class="story-link-icon">${icon(look.icon)}</span><span class="story-link-title">${esc(title)}</span><span class="story-link-step">Étape ${numbers.get(id)}</span></button>`;
-  };
-  /** Bloc sans ligne propre : données de contexte du parcours, ou traitement propre à l'organisation. */
-  const blockItem = (id) => {
-    const block = blocks.get(id),
-      look = blockPresentation(block),
-      custom = block.kind === 'custom',
-      items = custom ? [] : contextData?.items || [];
-    const next = routes
-      .filter((route) => route.fromId === id)
-      .map((route) => {
-        const target = flow.nodes.findIndex((candidate) => candidate.id === route.toId);
-        const destination = blocks.has(route.toId)
-          ? blockLink(route.toId, route.toTitle)
-          : target >= 0
-            ? `<button type="button" class="story-link" data-kind="${esc(flow.nodes[target].type)}" data-action="business-edit" data-node="${target}"><span class="story-link-icon">${icon(stepIcon(flow.nodes[target].type))}</span><span class="story-link-title">${esc(audienceNodeTitle(flow.nodes[target]))}</span><span class="story-link-step">Étape ${numbers.get(route.toId)}</span></button>`
-            : `<span class="story-end">${icon(exitIcon(route, messaging))}${esc(route.toTitle)}</span>`;
-        return `<li data-tone="plain"><span class="story-branch-label"><span class="story-dot" aria-hidden="true"></span><span>${esc(route.label)}</span></span><span class="story-branch-target">${destination}</span></li>`;
-      })
-      .join('');
-    const here = `<div class="story-here"><dl class="story-lines">${
-      custom
-        ? `<div class="wide"><dt>Nature</dt><dd>${esc(CUSTOM_BLOCK_NOTE)}</dd></div>`
-        : items.length
-          ? items
-              .map(
-                (item) =>
-                  `<div><dt>${esc(item.label || item.name)}</dt><dd>${esc(item.value === '' ? 'Valeur vide' : item.value)}</dd></div>`,
-              )
-              .join('')
-          : '<div class="wide"><dt>Données</dt><dd>Aucune donnée initialisée pour ce parcours.</dd></div>'
-    }</dl></div>`;
-    if (
-      needle &&
-      !normalizeSelectSearch(
-        [block.title, ...items.flatMap((item) => [item.label, item.name, item.value])].join(' '),
-      ).includes(needle)
-    )
-      return '';
-    const open = custom
-      ? btn(
-          'Consulter',
-          look.action,
-          'secondary small',
-          `data-card="${esc(id)}" aria-label="Consulter ${esc(block.title)} · étape ${numbers.get(id)}"`,
-        )
-      : btn(
-          icon('pencil') + 'Modifier',
-          look.action,
-          'secondary small',
-          `aria-label="Modifier les données de contexte · étape ${numbers.get(id)}"`,
-        );
-    return `<li class="story-step" data-kind="${esc(block.kind)}"><span class="story-icon">${icon(look.icon)}</span><article class="story-card has-here${next ? ' has-next' : ''}"><header class="story-id"><div><p class="story-kicker"><span class="story-number">Étape ${numbers.get(id)}</span><span class="story-kind">${esc(look.typeLabel)}</span></p><h3>${esc(block.title)}</h3></div><div class="story-id-actions">${open}</div></header>${here}${next ? `<ul class="story-branches" aria-label="Suites de cette étape">${next}</ul>` : ''}</article></li>`;
-  };
-  const withBlocks = (id, html) => [
-    ...html,
-    ...(story ? blocksAfter(id).map(blockItem).filter(Boolean) : []),
-  ];
   const items = flow.nodes.flatMap((node, index) => {
     const context = isContextNode(node),
       step = context ? 0 : numbers.get(node.id);
@@ -233,7 +189,7 @@ export function businessSteps(
     // Dans le fil de l'appel, un menu de consentement se lit dans le bloc d'enregistrement.
     if (story && (context || hidden.has(node.id))) return [];
     const fields = taskFields(node, task);
-    if (!fields.length) return withBlocks(node.id, []);
+    if (!fields.length) return [];
     const model = businessInspectorModel(node),
       edits = pending.get(node.id) || {},
       title = audienceNodeTitle(node);
@@ -264,27 +220,55 @@ export function businessSteps(
     const filled = values.filter(({ value }) => value.set),
       empty = values.length - filled.length;
     const lines = story ? filled : filled.length ? filled : values;
-    const branchItems = branches.map((route) => {
+    const answers = branches.map((route) => {
       const target = route.toId
         ? flow.nodes.findIndex((candidate) => candidate.id === route.toId)
         : -1;
       const audioField = model.fields.find((field) => field.key === route.edge.audioField),
         audio = audioField ? shownValue(audioField, edits) : null;
       return {
-        label: route.outcome ? `${route.label} · ${route.outcome}` : route.label,
+        names: [route.label],
+        outcome: route.outcome || '',
+        label: route.label,
         tone: BRANCH_TONES[route.edge.branch] || 'plain',
         key: branchKey(route.edge.branch),
         glyph: exitIcon(route, messaging),
         kind: target >= 0 ? flow.nodes[target].type : '',
         step: numbers.get(route.toId) || 0,
-        block: blocks.get(route.toId),
-        blockId: route.toId,
         target,
         title: target >= 0 ? audienceNodeTitle(flow.nodes[target]) : route.toTitle,
         unresolved: target < 0 && !route.resolved && !route.dynamic && !route.terminal,
         audio: audio?.set ? audio : null,
       };
     });
+    // Menu de consentement : les touches qui donnent la même réponse et la même suite se lisent
+    // sur une seule ligne — « Choix 0, 2, 3 · Consentement accepté ».
+    const branchItems = [];
+    for (const item of answers) {
+      const twin =
+        item.outcome &&
+        branchItems.find(
+          (other) =>
+            other.outcome === item.outcome &&
+            other.target === item.target &&
+            other.title === item.title &&
+            other.audio?.text === item.audio?.text,
+        );
+      if (twin) twin.names.push(...item.names);
+      else branchItems.push({ ...item });
+    }
+    for (const item of branchItems) {
+      if (!item.outcome) continue;
+      const choices = item.names
+          .filter((name) => /^Choix /.test(name))
+          .map((name) => name.slice(6)),
+        others = item.names.filter((name) => !/^Choix /.test(name));
+      const said = [choices.length ? 'Choix ' + choices.join(', ') : '', ...others]
+        .filter(Boolean)
+        .map((name, order) => (order ? name[0].toLocaleLowerCase('fr') + name.slice(1) : name));
+      item.label = `${said.join(', ')} · ${item.outcome}`;
+      if (item.names.length > 1) item.key = '';
+    }
     if (
       needle &&
       !normalizeSelectSearch(
@@ -297,14 +281,13 @@ export function businessSteps(
         ].join(' '),
       ).includes(needle)
     )
-      return withBlocks(node.id, []);
+      return [];
     const branchLine = (item) => {
       const mark = item.key
         ? `<span class="story-key" aria-hidden="true">${esc(item.key)}</span>`
         : '<span class="story-dot" aria-hidden="true"></span>';
-      const destination = item.block
-        ? blockLink(item.blockId, item.title)
-        : item.target >= 0
+      const destination =
+        item.target >= 0
           ? `<button type="button" class="story-link" data-kind="${esc(item.kind)}" data-action="business-edit" data-node="${item.target}"><span class="story-link-icon">${icon(stepIcon(item.kind))}</span><span class="story-link-title">${esc(item.title)}</span>${item.step ? `<span class="story-link-step">Étape ${item.step}</span>` : ''}</button>`
           : item.unresolved
             ? `<span class="story-unresolved">${icon('alert')}${esc(item.title)}</span>`
@@ -316,7 +299,9 @@ export function businessSteps(
           : `<span class="story-recorded">${icon('play')}<span>${esc(item.audio.text)}</span></span>`;
       return `<li data-tone="${item.tone}"><span class="story-branch-label">${mark}<span>${esc(item.label)}</span></span><span class="story-branch-target">${destination}${heard}</span></li>`;
     };
-    const editable = fields.some((field) => field.editable || field.resource);
+    const editable = quickEditGroups(node, task).some((group) =>
+      group.fields.some((field) => field.editable || field.resource),
+    );
     const status = pending.has(node.id)
       ? tag('À enregistrer', 'amber')
       : drafts.has(node.id)
@@ -333,9 +318,9 @@ export function businessSteps(
     const next = branchItems.length
       ? `<ul class="story-branches" aria-label="Suites de cette étape">${branchItems.map(branchLine).join('')}</ul>`
       : '';
-    return withBlocks(node.id, [
+    return [
       `<li class="story-step${selected === index ? ' selected' : ''}" data-step="${index}" data-kind="${esc(node.type)}"><span class="story-icon">${icon(stepIcon(node.type))}</span><article class="story-card${here ? ' has-here' : ''}${next ? ' has-next' : ''}"><header class="story-id"><div><p class="story-kicker">${context ? '' : `<span class="story-number">Étape ${step}</span>`}<span class="story-kind">${esc(node.label || 'Étape')}</span></p><h3>${esc(title)}</h3></div><div class="story-id-actions">${btn(editable ? icon('pencil') + 'Modifier' : 'Consulter', 'business-edit', 'secondary small', `data-node="${index}" aria-label="${esc((editable ? 'Modifier ' : 'Consulter ') + title + (context ? '' : ' · étape ' + step))}"`)}${status}</div></header>${here}${next}</article></li>`,
-    ]);
+    ];
   });
   return (
     items.join('') ||

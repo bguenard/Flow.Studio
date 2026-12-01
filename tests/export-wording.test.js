@@ -28,10 +28,11 @@ test('the Genesys wording stays the default for a connected source', () => {
   );
 });
 
-test('technical step keys may wrap after an underscore and keep their exact tooltip', () => {
-  const html = stepList(flow, { audience: 'admin' });
-  assert.ok(html.includes(`title="${flow.nodes[0].key}"`));
-  assert.ok(html.includes(`<strong>${flow.nodes[0].key.replace(/_/g, '_<wbr>')}</strong>`));
+test('a step reads by its name in the list and keeps its exact key as a tooltip', () => {
+  const html = stepList(flow, { audience: 'admin' }),
+    key = flow.nodes[0].key;
+  assert.ok(html.includes(`title="${key} · `), 'clé absente de l’infobulle');
+  assert.ok(!html.replace(/<[^>]*>/g, ' ').includes(key), 'clé technique affichée dans la liste');
 });
 
 test('counts agree in number, including irregular plurals', () => {

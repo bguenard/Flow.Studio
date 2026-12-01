@@ -8,7 +8,13 @@ import { journeyModel } from '../src/journey-canvas.js';
 import { diagramModel, prepareDiagram, journeyDiagram } from '../src/journey-diagram.js';
 import { stepList, stepRelations } from '../src/journey-view.js';
 import { businessBranches, businessBranchView } from '../src/business-branches.js';
-import { startSimulation, simulationStep, journeyHealth } from '../src/call-simulator.js';
+import {
+  startSimulation,
+  advanceSimulation,
+  simulationStep,
+  journeyHealth,
+} from '../src/call-simulator.js';
+import { simulationMap } from '../src/simulation-map.js';
 import { designerOptions } from '../src/flow-designer.js';
 import { businessSteps } from '../src/business-workspace.js';
 import { journeyContextData, contextSummary } from '../src/control-blocks.js';
@@ -405,38 +411,76 @@ test('the open context data block is the highlighted card of the diagram', async
   assert.match(html, /class="diagram-card selected" data-kind="context"/);
 });
 
-test('the business storyline reads context data, then recording, between the entry and its continuation', () => {
-  const [g2s] = flows();
-  const data = { items: [{ name: 'SC5_ENTITY', value: 'gan', label: 'Entité' }] };
-  const html = businessSteps(g2s, { contextData: data });
-  const steps = html
+const storyOf = (html) =>
+  html
     .split('<li class="story-step')
     .slice(1)
     .map((part) => part.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '));
-  assert.match(steps[0], /Scénario 1.*Puis Données de contexte Étape 2/);
-  assert.doesNotMatch(steps[0], /Client connu|Enregistrement/);
-  assert.match(steps[1], /Étape 2 Initialisation Données de contexte .*Entité gan/);
-  assert.match(steps[1], /Puis Enregistrement des appels · G2S Étape 3/);
-  // Un seul bloc pour l'enregistrement et son menu de consentement.
-  assert.equal(steps.length, 5);
-  assert.match(steps[2], /Étape 3 .*Enregistrement des appels · G2S/);
+
+test('the business storyline keeps the recording block and skips the technical blocks around it', () => {
+  const [g2s] = flows();
+  const html = businessSteps(g2s);
+  const steps = storyOf(html);
+  // Entrée → enregistrement (et son menu de consentement) → règle : trois étapes numérotées de suite.
+  assert.equal(steps.length, 3);
+  assert.match(steps[0], /Scénario 1.*Puis Enregistrement des appels · G2S Étape 2/);
+  assert.match(steps[1], /Étape 2 .*Enregistrement des appels · G2S/);
   assert.match(
-    steps[2],
+    steps[1],
     /Annonce du menu de consentement .*Pour accepter l’enregistrement, tapez 1\. Sinon, tapez 2\./,
   );
-  assert.match(steps[2], /Choix 1 · Consentement accepté bot_qualification Étape 4/);
-  assert.match(steps[2], /Choix 2 · Consentement refusé bot_qualification Étape 4/);
-  // Le traitement propre à l'organisation a son étape, consultable mais sans réglage.
-  assert.match(steps[3], /Étape 4 Traitement spécifique bot_qualification Consulter/);
-  assert.match(steps[3], /flow Architect.*Puis Client connu Étape 5/);
-  assert.match(steps[4], /Étape 5 .*Client connu/);
-  // « Consulter » sur le bloc, et un lien par réponse du menu de consentement (touches 1, 2 et repli).
-  assert.equal(html.match(/data-action="control-block-open"/g).length, 4);
-  // Les données se modifient dans le volet du parcours, depuis le bloc comme depuis la branche qui y mène.
-  assert.equal(html.match(/data-action="context-data-open"/g).length, 2);
-  assert.doesNotMatch(html, /data-action="flow-data-open"/);
-  // Une rubrique ne montre que ses réglages : pas de bloc de données dans « Horaires ».
-  assert.doesNotMatch(businessSteps(g2s, { task: 'calendars' }), /Données de contexte/);
+  // Chaque réponse mène à l'étape qui suit le traitement propre à l'organisation, pas à ce traitement.
+  // Les réponses qui disent la même chose et mènent au même endroit se lisent sur une seule ligne.
+  assert.match(steps[1], /Choix 1, sinon · Consentement accepté Client connu Étape 3/);
+  assert.match(steps[1], /2 Choix 2 · Consentement refusé Client connu Étape 3/);
+  const recording = html.split('<li class="story-step')[2];
+  assert.equal(recording.match(/<li data-tone=/g).length, 2);
+  assert.equal(recording.match(/class="story-key"/g).length, 1);
+  assert.match(steps[2], /Étape 3 .*Client connu/);
+  // Ni données de contexte, ni traitement défini dans Architect : rien à y régler pour le métier.
+  assert.doesNotMatch(
+    html,
+    /Données de contexte|Initialisation|bot_qualification|Traitement spécifique|flow Architect/,
+  );
+  assert.doesNotMatch(
+    html,
+    /data-action="(?:control-block-open|context-data-open|flow-data-open)"/,
+  );
+});
+
+test('a continuation that only crosses technical blocks reads straight to its destination', () => {
+  const [, , without] = flows();
+  const steps = storyOf(businessSteps(without));
+  assert.equal(steps.length, 2);
+  assert.match(steps[0], /Sans enregistrement.*Puis Client connu Étape 2/);
+  // Une suite qui termine l'appel après un traitement propre à l'organisation reste une fin d'appel.
+  const ending = {
+    id: 'entry',
+    nodes: [
+      {
+        id: 'entry',
+        type: 'inboundcall',
+        key: 'entry',
+        label: 'Accueil',
+        row: { DESCRIPTION: 'Accueil', WELCOME_AUDIO: 'tts:Bonjour' },
+      },
+    ],
+    edges: [
+      {
+        from: 'entry',
+        branch: 'NEXT',
+        field: 'NEXT_TARGET_TYPE',
+        type: 'disconnect',
+        rawType: 'disconnect|sub:mon_traitement',
+        terminal: true,
+        resolved: true,
+      },
+    ],
+  };
+  const [only, ...rest] = storyOf(businessSteps(ending));
+  assert.equal(rest.length, 0);
+  assert.match(only, /Puis Fin d’appel/);
+  assert.doesNotMatch(only, /mon_traitement/);
 });
 
 test('the call path, the simulation and the designer ignore the attached block', () => {
@@ -470,4 +514,39 @@ test('the controls of a situation link to the recording block', () => {
       `data-action="select-node" data-node="${index}"[^>]*>Ouvrir le bloc d’enregistrement`,
     ),
   );
+});
+
+test('the simulation map shows the same blocks as the Administration diagram and walks through them', async () => {
+  const [g2s] = flows();
+  let session = startSimulation(g2s);
+  await prepareDiagram(session.flow);
+  const cards = (html) => [...html.matchAll(/data-card="([^"]+)"/g)].map((match) => match[1]),
+    travelled = (html) => (html.match(/class="canvas-edge travelled"/g) || []).length;
+  let html = simulationMap(session);
+  // Données de contexte, enregistrement et traitement spécifique : les mêmes cartes, dans le même ordre.
+  assert.deepEqual(cards(html), cards(journeyDiagram(session.flow)));
+  assert.ok(cards(html).some((id) => id.startsWith('context:')));
+  assert.ok(cards(html).some((id) => id.startsWith('recording:')));
+  assert.ok(cards(html).some((id) => id.startsWith('control:')));
+  assert.equal(travelled(html), 0);
+  // La suite de l'entrée traverse tous ses blocs avant d'atteindre la règle.
+  const next = simulationStep(session).routes.find((route) => route.edge.branch === 'NEXT');
+  session = advanceSimulation(session, next.id);
+  html = simulationMap(session);
+  const links = [
+    ...html.matchAll(/class="canvas-edge travelled" data-from="([^"]+)" data-to="([^"]+)"/g),
+  ];
+  assert.equal(links[0] && links.length >= 4, true, `liens parcourus : ${links.length}`);
+  const reached = new Set(links.flatMap((match) => [match[1], match[2]]));
+  for (const id of cards(html).filter((card) => /^(context|recording|control):/.test(card)))
+    assert.ok(reached.has(id), `bloc non traversé : ${id}`);
+  for (const id of reached)
+    if (!id.startsWith('decision:'))
+      assert.match(
+        html,
+        new RegExp(
+          `class="diagram-card visited"[^>]*data-card="${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`,
+        ),
+      );
+  assert.match(html, /class="diagram-card current"[^>]*data-card="decision:[^"]+"/);
 });

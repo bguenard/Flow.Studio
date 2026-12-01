@@ -425,17 +425,56 @@ export function retryDiagram() {
 const viewport = (content) =>
   `<div class="canvas-viewport" id="graph-viewport" tabindex="0" role="region" aria-label="Parcours interactif">${content}</div>`;
 
-function cardHtml(card, selected) {
+/**
+ * Une carte. `interactive` : bouton qui ouvre l'étape (vue Administration) ; sinon simple dessin,
+ * avec l'état que lui donne l'appelant (`state`, `stateLabel`) et celui de ses sorties (`exitState`).
+ */
+function cardHtml(
+  card,
+  { selected = false, interactive = true, state = '', stateLabel = '', exitState = () => '' } = {},
+) {
   const exits = card.exits
-    .map(
-      (exit) =>
-        `<span class="diagram-exit${exit.to ? '' : ' inline'}${exit.height > EXIT_HEIGHT ? ' tall' : ''}${exit.unresolved ? ' unresolved' : ''}"><span class="diagram-exit-label" title="${esc(exit.labels.join(' · '))}">${esc(exit.label)}</span>${exit.destination ? `<span class="diagram-exit-end" title="${esc(exit.destination)}">${esc(exit.destination)}</span>` : ''}${exit.to ? '<i class="diagram-port"></i>' : ''}</span>`,
-    )
+    .map((exit) => {
+      const mark = exitState(exit);
+      return `<span class="diagram-exit${exit.to ? '' : ' inline'}${exit.height > EXIT_HEIGHT ? ' tall' : ''}${exit.unresolved ? ' unresolved' : ''}${mark ? ' ' + mark : ''}"><span class="diagram-exit-label" title="${esc(exit.labels.join(' · '))}">${esc(exit.label)}</span>${exit.destination ? `<span class="diagram-exit-end" title="${esc(exit.destination)}">${esc(exit.destination)}</span>` : ''}${exit.to ? '<i class="diagram-port"></i>' : ''}</span>`;
+    })
     .join('');
-  return `<button type="button" class="diagram-card${selected ? ' selected' : ''}" data-kind="${esc(card.kind)}" data-card="${esc(card.id)}" ${layoutAttributes({ left: card.x, top: card.y, width: card.width, height: card.height })} data-action="${card.action}"${card.index >= 0 ? ` data-node="${card.index}"` : ''} aria-label="Ouvrir ${esc(card.title)}" aria-pressed="${selected}">
+  const place = layoutAttributes({
+      left: card.x,
+      top: card.y,
+      width: card.width,
+      height: card.height,
+    }),
+    body = `
       <span class="diagram-card-top" ${layoutAttributes({ height: card.top })}><span class="diagram-card-head"><span class="diagram-card-icon">${icon(card.icon)}</span><span class="diagram-card-copy"><small title="${esc(card.technicalType || card.typeLabel)}">${esc(card.typeLabel)}</small><strong title="${esc(card.title)}" ${layoutAttributes({ maxHeight: card.titleLines * TITLE_LINE, lineClamp: card.titleLines })}>${esc(card.title)}</strong></span></span>${card.reference ? `<span class="diagram-card-reference" title="${esc(card.technicalType)}">${esc(card.reference)}</span>` : ''}${card.preview ? `<span class="diagram-card-preview" title="${esc(card.previewLabel + ' : ' + card.preview)}" ${layoutAttributes({ maxHeight: card.previewLines * TEXT_LINE, lineClamp: card.previewLines })}>${esc(card.preview)}</span>` : ''}${card.facts ? `<span class="diagram-card-facts">${esc(card.facts)}</span>` : ''}</span>
       ${exits ? `<span class="diagram-exits">${exits}</span>` : ''}
-    </button>`;
+    `;
+  return interactive
+    ? `<button type="button" class="diagram-card${selected ? ' selected' : ''}" data-kind="${esc(card.kind)}" data-card="${esc(card.id)}" ${place} data-action="${card.action}"${card.index >= 0 ? ` data-node="${card.index}"` : ''} aria-label="Ouvrir ${esc(card.title)}" aria-pressed="${selected}">${body}</button>`
+    : `<div class="diagram-card${state ? ' ' + state : ''}" data-kind="${esc(card.kind)}" data-card="${esc(card.id)}" ${place}${state.split(' ').includes('current') ? ' aria-current="step"' : ''}${stateLabel ? ` data-state-label="${esc(stateLabel)}"` : ''}>${body}</div>`;
+}
+
+/**
+ * Liens et cartes d'un diagramme placé : le dessin commun à la vue Administration et aux cartes
+ * qui le rejouent (simulation, comparaison d'appels). `arrow` nomme les pointes de flèche, uniques
+ * dans la page. `linkState` renvoie la classe d'un lien mis en avant, tracé au-dessus des autres.
+ */
+export function diagramDrawing(
+  layout,
+  { arrow = 'canvas-arrow', linkState = () => '', card = () => ({}) } = {},
+) {
+  const marker = (id, colour) =>
+    `<marker id="${id}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 .6 7 4 0 7.4Z" fill="${colour}"/></marker>`;
+  const states = new Map(layout.edges.map((link) => [link, linkState(link)]));
+  const lines = [...layout.edges]
+    .sort((a, b) => Boolean(states.get(a)) - Boolean(states.get(b)))
+    .map((link) => {
+      const state = states.get(link);
+      return `<g class="canvas-edge${state ? ' ' + state : ''}${link.backedge ? ' backedge' : ''}" data-from="${esc(link.from)}" data-to="${esc(link.to)}"><path class="canvas-edge-halo" d="${link.path}"/><path class="canvas-edge-line" d="${link.path}" marker-end="url(#${arrow}${state ? '-selected' : ''})"/></g>`;
+    })
+    .join('');
+  return `<svg class="canvas-lines" width="${layout.width}" height="${layout.height}" aria-hidden="true"><defs>${marker(arrow, '#93a0ad')}${marker(arrow + '-selected', '#e9730c')}</defs>${lines}</svg>
+    ${layout.nodes.map((node) => cardHtml(node, card(node))).join('')}`;
 }
 
 export function journeyDiagram(
@@ -466,18 +505,7 @@ export function journeyDiagram(
           (selectedIndex != null && selectedIndex >= 0 && card.mergedIndex === selectedIndex),
   )?.id;
   const lit = (link) => Boolean(selected) && (link.from === selected || link.to === selected);
-  const marker = (id, colour) =>
-    `<marker id="${id}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 .6 7 4 0 7.4Z" fill="${colour}"/></marker>`;
-  // Les liens de l'étape sélectionnée sont tracés en dernier, au-dessus des autres.
-  const lines = [...layout.edges]
-    .sort((a, b) => lit(a) - lit(b))
-    .map(
-      (link) =>
-        `<g class="canvas-edge${lit(link) ? ' highlighted' : ''}${link.backedge ? ' backedge' : ''}" data-from="${esc(link.from)}" data-to="${esc(link.to)}"><path class="canvas-edge-halo" d="${link.path}"/><path class="canvas-edge-line" d="${link.path}" marker-end="url(#canvas-arrow${lit(link) ? '-selected' : ''})"/></g>`,
-    )
-    .join('');
   return viewport(`<div class="canvas-stage" ${layoutAttributes({ width: layout.width * scale, height: layout.height * scale })}><div class="canvas-surface" id="journey-canvas" ${layoutAttributes({ width: layout.width, height: layout.height, scale: scale })}>
-    <svg class="canvas-lines" width="${layout.width}" height="${layout.height}" aria-hidden="true"><defs>${marker('canvas-arrow', '#93a0ad')}${marker('canvas-arrow-selected', '#e9730c')}</defs>${lines}</svg>
-    ${layout.nodes.map((card) => cardHtml(card, card.id === selected)).join('')}
+    ${diagramDrawing(layout, { linkState: (link) => (lit(link) ? 'highlighted' : ''), card: (node) => ({ selected: node.id === selected }) })}
   </div></div>`);
 }

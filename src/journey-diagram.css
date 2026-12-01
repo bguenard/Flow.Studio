@@ -1,4 +1,5 @@
-/* Diagramme de la vue Administration : une carte par étape, ses branches en sorties sur son bord,
+/* Diagramme de la vue Administration, rejoué tel quel par la carte de simulation
+   (.simulation-map-surface) : une carte par étape, ses branches en sorties sur son bord,
    et des liens à angles droits placés par ELK. Les hauteurs sont fixées par journey-diagram.js :
    la zone haute et chaque sortie (30 px, ou 48 px sur deux lignes) ont la hauteur calculée, donc chaque lien part de sa sortie. */
 .is-studio .canvas-status {
@@ -22,21 +23,21 @@
   font-size: 16px;
 }
 
-.is-studio .canvas-edge-halo {
+:is(.is-studio, .simulation-map-surface) .canvas-edge-halo {
   fill: none;
   stroke: var(--studio-canvas, #f3f5f7);
   stroke-width: 6;
 }
-.is-studio .canvas-edge-line {
+:is(.is-studio, .simulation-map-surface) .canvas-edge-line {
   fill: none;
   stroke: #93a0ad;
   stroke-width: 1.6;
   stroke-linejoin: round;
 }
-.is-studio .canvas-edge.backedge .canvas-edge-line {
+:is(.is-studio, .simulation-map-surface) .canvas-edge.backedge .canvas-edge-line {
   stroke-dasharray: 5 4;
 }
-.is-studio .canvas-edge.highlighted .canvas-edge-line {
+:is(.is-studio, .simulation-map-surface) .canvas-edge.highlighted .canvas-edge-line {
   stroke: #e9730c;
   stroke-width: 2.4;
 }
@@ -50,7 +51,7 @@
   stroke-width: 2.2;
 }
 
-.is-studio .diagram-card {
+:is(.is-studio, .simulation-map-surface) .diagram-card {
   --card-accent: #3d5166;
   --card-soft: #eef2f6;
   position: absolute;
@@ -70,27 +71,27 @@
     0 1px 2px rgb(22 37 51 / 6%),
     0 4px 14px rgb(22 37 51 / 5%);
 }
-.is-studio .diagram-card[data-kind='inboundcall'],
-.is-studio .diagram-card[data-kind='standardcallflow'] {
+:is(.is-studio, .simulation-map-surface) .diagram-card[data-kind='inboundcall'],
+:is(.is-studio, .simulation-map-surface) .diagram-card[data-kind='standardcallflow'] {
   --card-accent: #ab530d;
   --card-soft: #fff0e0;
 }
-.is-studio .diagram-card[data-kind='schedulegroup'] {
+:is(.is-studio, .simulation-map-surface) .diagram-card[data-kind='schedulegroup'] {
   --card-accent: #17695f;
   --card-soft: #e8f3f1;
 }
-.is-studio .diagram-card[data-kind='decision'],
-.is-studio .diagram-card[data-kind='ratiodistrib'] {
+:is(.is-studio, .simulation-map-surface) .diagram-card[data-kind='decision'],
+:is(.is-studio, .simulation-map-surface) .diagram-card[data-kind='ratiodistrib'] {
   --card-accent: #3f4fa3;
   --card-soft: #edf0fb;
 }
-.is-studio .diagram-card[data-kind='menu'],
-.is-studio .diagram-card[data-kind='bot'] {
+:is(.is-studio, .simulation-map-surface) .diagram-card[data-kind='menu'],
+:is(.is-studio, .simulation-map-surface) .diagram-card[data-kind='bot'] {
   --card-accent: #6b3f95;
   --card-soft: #f4eef9;
 }
-.is-studio .diagram-card[data-kind='service'],
-.is-studio .diagram-card[data-kind='callback'] {
+:is(.is-studio, .simulation-map-surface) .diagram-card[data-kind='service'],
+:is(.is-studio, .simulation-map-surface) .diagram-card[data-kind='callback'] {
   --card-accent: #1d5d94;
   --card-soft: #e8f1f9;
 }
@@ -111,17 +112,17 @@
   outline-offset: 4px;
 }
 
-.is-studio .diagram-card-top {
+:is(.is-studio, .simulation-map-surface) .diagram-card-top {
   display: block;
   flex: 0 0 auto;
   overflow: hidden;
   padding: 14px 16px 0;
 }
-.is-studio .diagram-card-head {
+:is(.is-studio, .simulation-map-surface) .diagram-card-head {
   display: flex;
   gap: 12px;
 }
-.is-studio .diagram-card-icon {
+:is(.is-studio, .simulation-map-surface) .diagram-card-icon {
   display: grid;
   place-items: center;
   flex: 0 0 34px;
@@ -131,15 +132,15 @@
   background: var(--card-soft);
   color: var(--card-accent);
 }
-.is-studio .diagram-card-icon svg {
+:is(.is-studio, .simulation-map-surface) .diagram-card-icon svg {
   width: 18px;
   height: 18px;
 }
-.is-studio .diagram-card-copy {
+:is(.is-studio, .simulation-map-surface) .diagram-card-copy {
   flex: 1;
   min-width: 0;
 }
-.is-studio .diagram-card-copy small {
+:is(.is-studio, .simulation-map-surface) .diagram-card-copy small {
   display: block;
   height: 16px;
   overflow: hidden;
@@ -149,7 +150,7 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.is-studio .diagram-card-copy strong {
+:is(.is-studio, .simulation-map-surface) .diagram-card-copy strong {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   overflow: hidden;
@@ -158,7 +159,7 @@
   line-height: 20px;
   overflow-wrap: anywhere;
 }
-.is-studio .diagram-card-reference {
+:is(.is-studio, .simulation-map-surface) .diagram-card-reference {
   display: block;
   height: 16px;
   margin-top: 4px;
@@ -170,7 +171,7 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.is-studio .diagram-card-preview {
+:is(.is-studio, .simulation-map-surface) .diagram-card-preview {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   overflow: hidden;
@@ -180,7 +181,7 @@
   line-height: 18px;
   overflow-wrap: anywhere;
 }
-.is-studio .diagram-card-facts {
+:is(.is-studio, .simulation-map-surface) .diagram-card-facts {
   display: block;
   height: 18px;
   margin-top: 4px;
@@ -192,13 +193,13 @@
   text-overflow: ellipsis;
 }
 
-.is-studio .diagram-exits {
+:is(.is-studio, .simulation-map-surface) .diagram-exits {
   display: block;
   margin-top: auto;
   border-radius: 0 0 10px 10px;
   background: #f8fafb;
 }
-.is-studio .diagram-exit {
+:is(.is-studio, .simulation-map-surface) .diagram-exit {
   position: relative;
   display: flex;
   align-items: center;
@@ -212,12 +213,12 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.is-studio .diagram-exit-label {
+:is(.is-studio, .simulation-map-surface) .diagram-exit-label {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.is-studio .diagram-exit.tall {
+:is(.is-studio, .simulation-map-surface) .diagram-exit.tall {
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
@@ -225,10 +226,10 @@
   height: 48px;
   line-height: 18px;
 }
-.is-studio .diagram-exit.tall > * {
+:is(.is-studio, .simulation-map-surface) .diagram-exit.tall > * {
   max-width: 100%;
 }
-.is-studio .diagram-exit-end {
+:is(.is-studio, .simulation-map-surface) .diagram-exit-end {
   flex: 0 1 auto;
   min-width: 0;
   max-width: 62%;
@@ -237,7 +238,7 @@
   font-weight: 400;
   text-overflow: ellipsis;
 }
-.is-studio .diagram-exit-end::before {
+:is(.is-studio, .simulation-map-surface) .diagram-exit-end::before {
   content: '';
   display: inline-block;
   width: 7px;
@@ -247,14 +248,14 @@
   background: #aab3bc;
   vertical-align: 1px;
 }
-.is-studio .diagram-exit.unresolved .diagram-exit-end {
+:is(.is-studio, .simulation-map-surface) .diagram-exit.unresolved .diagram-exit-end {
   color: #8a5a00;
   font-weight: 600;
 }
-.is-studio .diagram-exit.unresolved .diagram-exit-end::before {
+:is(.is-studio, .simulation-map-surface) .diagram-exit.unresolved .diagram-exit-end::before {
   background: #d9a23a;
 }
-.is-studio .diagram-port {
+:is(.is-studio, .simulation-map-surface) .diagram-port {
   position: absolute;
   right: -5.5px;
   top: 50%;
@@ -271,10 +272,10 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .is-studio .diagram-card {
+  :is(.is-studio, .simulation-map-surface) .diagram-card {
     transition: box-shadow 0.15s;
   }
-  .is-studio .canvas-edge-line {
+  :is(.is-studio, .simulation-map-surface) .canvas-edge-line {
     transition: opacity 0.15s;
   }
 }
